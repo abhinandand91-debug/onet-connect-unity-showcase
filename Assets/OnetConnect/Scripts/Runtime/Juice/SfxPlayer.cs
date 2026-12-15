@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Onet.Runtime.UI;
 using UnityEngine;
 
 namespace Onet.Runtime.Juice
@@ -34,6 +35,11 @@ namespace Onet.Runtime.Juice
             _clips[Sfx.Hint]    = Arp("hint", 0.08f, 880f, 1108.73f);
             _clips[Sfx.Click]   = Tone("click", 0.04f, 500f, 500f);
         }
+
+        // Every feedback button clicks through this player while it is enabled
+        void OnEnable() => ButtonFeedback.Clicked += PlayClick;
+        void OnDisable() => ButtonFeedback.Clicked -= PlayClick;
+        void PlayClick() => Play(Sfx.Click);
 
         public void Override(Sfx sfx, AudioClip clip) => _clips[sfx] = clip;
 

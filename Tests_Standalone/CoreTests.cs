@@ -1,5 +1,5 @@
-// Standalone test runner for Onet.Core (compile with: mcs -out:t.exe Core/*.cs Tests/CoreTests.cs)
-// Inside Unity, the same checks can be ported to NUnit EditMode tests.
+// Standalone test runner for Onet.Core, outside Unity: dotnet run --project Tests_Standalone/OnetCore.Standalone.csproj
+// Exits with 1 when any check fails, so it can gate CI.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

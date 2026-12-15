@@ -15,6 +15,9 @@ mono_crash.*.json
 .idea/
 .vscode/
 *.csproj
+!Tests_Standalone/*.csproj
+Tests_Standalone/bin/
+Tests_Standalone/obj/
 *.sln
 *.suo
 *.user

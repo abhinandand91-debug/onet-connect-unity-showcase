@@ -91,10 +91,23 @@ Unity -batchmode -nographics -quit -projectPath . -executeMethod Onet.EditorTool
 - EditMode (`Tests/EditMode`): the core rules.
 - PlayMode (`Tests/PlayMode`): plays level 1 to a win by tapping, time-out and continue, every booster, a sample of the
   60 levels and all 7 gravity modes. Set `ONET_SHOTS=<dir>` to save screenshots.
-- `Tests_Standalone/` runs the pure-C# core outside Unity.
+- `Tests_Standalone/` runs the pure-C# core outside Unity (.NET 8 or later), including a check of the path finder
+  against a brute-force search:
+  `dotnet run --project Tests_Standalone/OnetCore.Standalone.csproj`
+
+### Design notes
+- `Onet.Core` has no Unity references (`noEngineReferences`), so the rules, solver and generator are tested as plain C#.
+- `AppServices` is the one deliberate service locator: it owns app-lifetime services (config, levels, save, scene
+  loading) across scene loads. Scenes started without Boot get a scene-scoped fallback, and tests reset it with
+  `AppServices.Shutdown()`. Everything below it receives its dependencies through serialized references.
+- Buttons don't know about audio: `ButtonFeedback` raises `Clicked` and the scene's `SfxPlayer` plays the sound.
 
 ### Builds
 - **Android**: `Onet ▸ Build ▸ Android App Bundle (Google Play)`. Signing is read only from environment variables
   (`ONET_KEYSTORE`, `ONET_KEYSTORE_PASS`, `ONET_KEY_ALIAS`, `ONET_KEY_PASS`) and never stored in the project.
 - **YouTube Playables**: `Onet ▸ Build ▸ YouTube Playables (WebGL)`. The `.jslib` bridge plus `Runtime/Platform` wrap
   the SDK, the save goes to the cloud there, and pause and mute follow YouTube.
+
+## License
+
+Code: MIT, see [LICENSE](LICENSE). The bundled fonts keep their own SIL Open Font License (`Assets/OnetConnect/Fonts/*-OFL.txt`).
