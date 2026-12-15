@@ -21,6 +21,7 @@ namespace Onet.Runtime.Juice
 
         public bool Muted { get; set; }
 
+        //--------- Unity Methods ------
         void Awake()
         {
             _src = gameObject.AddComponent<AudioSource>();
@@ -37,9 +38,21 @@ namespace Onet.Runtime.Juice
         }
 
         // Every feedback button clicks through this player while it is enabled
-        void OnEnable() => ButtonFeedback.Clicked += PlayClick;
-        void OnDisable() => ButtonFeedback.Clicked -= PlayClick;
-        void PlayClick() => Play(Sfx.Click);
+        void OnEnable()
+        {
+            ButtonFeedback.Clicked += PlayClick;
+        }
+
+        void OnDisable()
+        {
+            ButtonFeedback.Clicked -= PlayClick;
+        }
+        //--------- Unity Methods ------
+
+        void PlayClick()
+        {
+            Play(Sfx.Click);
+        }
 
         public void Override(Sfx sfx, AudioClip clip) => _clips[sfx] = clip;
 
