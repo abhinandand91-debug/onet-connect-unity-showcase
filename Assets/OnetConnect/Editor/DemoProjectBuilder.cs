@@ -33,15 +33,22 @@ namespace Onet.EditorTools
 
             // ---- sprites
             var icons = new Sprite[32];
-            for (int i = 0; i < icons.Length; i++) icons[i] = MakeSprite($"icon_{i + 1:00}", 128, (x, y) => IconPixel(i, x, y, 128));
-            var tileBg = MakeSprite("tile_bg", 128, (x, y) => RoundedRect(x, y, 128, 16, new Color32(250, 246, 232, 255), new Color32(214, 206, 186, 255)));
-            var frame  = MakeSprite("tile_frame", 128, (x, y) => RoundedRect(x, y, 128, 16, new Color32(0, 0, 0, 0), new Color32(255, 214, 64, 255), 8));
-            var star   = MakeSprite("path_star", 64, (x, y) => StarPixel(x, y, 64));
-            var panel  = MakeSprite("board_panel", 64, (x, y) => RoundedRect(x, y, 64, 12, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)), 12);
+            for (int iconIndex = 0; iconIndex < icons.Length; iconIndex++)
+            {
+                icons[iconIndex] = MakeSprite($"icon_{iconIndex + 1:00}", 128, (column, row) => IconPixel(iconIndex, column, row, 128));
+            }
+
+            var tileBg = MakeSprite("tile_bg", 128, (column, row) => RoundedRect(column, row, 128, 16, new Color32(250, 246, 232, 255), new Color32(214, 206, 186, 255)));
+            var frame  = MakeSprite("tile_frame", 128, (column, row) => RoundedRect(column, row, 128, 16, new Color32(0, 0, 0, 0), new Color32(255, 214, 64, 255), 8));
+            var star   = MakeSprite("path_star", 64, (column, row) => StarPixel(column, row, 64));
+            var panel  = MakeSprite("board_panel", 64, (column, row) => RoundedRect(column, row, 64, 12, new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255)), 12);
 
             // ---- data assets
             var theme = CreateOrLoad<TileTheme>(Data + "/Theme_Placeholder.asset");
-            theme.icons = icons; theme.tileBackground = tileBg; theme.selectedFrame = frame; theme.pathStarSprite = star;
+            theme.icons = icons;
+            theme.tileBackground = tileBg;
+            theme.selectedFrame = frame;
+            theme.pathStarSprite = star;
             EditorUtility.SetDirty(theme);
 
             var config = CreateOrLoad<GameConfig>(Data + "/GameConfig.asset");
@@ -57,7 +64,11 @@ namespace Onet.EditorTools
             // ---- levels (reuse batch pipeline)
             LevelBatchWindow.GenerateHeadless(curve, db, Root + "/Levels", 1, 60);
             db.endlessPool.Clear();
-            for (int i = 40; i < db.levels.Count; i++) db.endlessPool.Add(db.levels[i]);
+            for (int levelIndex = 40; levelIndex < db.levels.Count; levelIndex++)
+            {
+                db.endlessPool.Add(db.levels[levelIndex]);
+            }
+
             EditorUtility.SetDirty(db);
 
             // ---- prefabs
@@ -117,7 +128,11 @@ namespace Onet.EditorTools
         {
             string path = Data + "/PathLine.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat != null) return mat;
+            if (mat != null)
+            {
+                return mat;
+            }
+
             mat = new Material(Shader.Find("Sprites/Default"));
             AssetDatabase.CreateAsset(mat, path);
             return mat;
@@ -143,12 +158,12 @@ namespace Onet.EditorTools
             return prefab.GetComponent<TileView>();
         }
 
-        static SpriteRenderer Child(GameObject parent, string n, int order)
+        static SpriteRenderer Child(GameObject parent, string childName, int order)
         {
-            var c = new GameObject(n).AddComponent<SpriteRenderer>();
-            c.transform.SetParent(parent.transform, false);
-            c.sortingOrder = order;
-            return c;
+            var spriteRenderer = new GameObject(childName).AddComponent<SpriteRenderer>();
+            spriteRenderer.transform.SetParent(parent.transform, false);
+            spriteRenderer.sortingOrder = order;
+            return spriteRenderer;
         }
 
         static SpriteRenderer BuildStarPrefab(Sprite star)
@@ -164,32 +179,46 @@ namespace Onet.EditorTools
         static void SetRef(Object target, string field, Object value)
         {
             var so = new SerializedObject(target);
-            var p = so.FindProperty(field);
-            if (p == null) { Debug.LogError($"{target.GetType().Name}.{field} not found"); return; }
-            p.objectReferenceValue = value;
+            var fieldProperty = so.FindProperty(field);
+            if (fieldProperty == null)
+            {
+                Debug.LogError($"{target.GetType().Name}.{field} not found");
+                return;
+            }
+            fieldProperty.objectReferenceValue = value;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static T CreateOrLoad<T>(string path) where T : ScriptableObject
         {
-            var a = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (a != null) return a;
-            a = ScriptableObject.CreateInstance<T>();
-            AssetDatabase.CreateAsset(a, path);
-            return a;
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
         }
 
         // ------------------------------------------------------------------ placeholder art
 
-        delegate Color32 PixelFn(int x, int y);
+        delegate Color32 PixelFn(int column, int row);
 
         static Sprite MakeSprite(string name, int size, PixelFn fn, int border = 0)
         {
             string path = $"{Art}/{name}.png";
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var px = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++) px[y * size + x] = fn(x, y);
+            for (int row = 0; row < size; row++)
+            {
+                for (int column = 0; column < size; column++)
+                {
+                    px[row * size + column] = fn(column, row);
+                }
+            }
+
             tex.SetPixels32(px);
             File.WriteAllBytes(path, tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
@@ -199,46 +228,67 @@ namespace Onet.EditorTools
             imp.spriteImportMode = SpriteImportMode.Single;
             imp.spritePixelsPerUnit = size;
             imp.alphaIsTransparency = true;
-            if (border > 0) imp.spriteBorder = new Vector4(border, border, border, border);
+            if (border > 0)
+            {
+                imp.spriteBorder = new Vector4(border, border, border, border);
+            }
+
             imp.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         /// <summary>32 distinct icons: 8 hues × 4 shapes (circle, square, diamond, ring).</summary>
-        static Color32 IconPixel(int index, int x, int y, int s)
+        static Color32 IconPixel(int index, int column, int row, int spriteSize)
         {
-            float cx = x - s / 2f + 0.5f, cy = y - s / 2f + 0.5f, r = s * 0.36f;
+            float cx = column - spriteSize / 2f + 0.5f, cy = row - spriteSize / 2f + 0.5f, radius = spriteSize * 0.36f;
             int shape = index / 8;
-            Color c = Color.HSVToRGB((index % 8) / 8f, 0.7f, 0.95f);
+            Color color = Color.HSVToRGB((index % 8) / 8f, 0.7f, 0.95f);
             bool inside;
             switch (shape)
             {
-                case 0: inside = cx * cx + cy * cy <= r * r; break;
-                case 1: inside = Mathf.Abs(cx) <= r * 0.85f && Mathf.Abs(cy) <= r * 0.85f; break;
-                case 2: inside = Mathf.Abs(cx) + Mathf.Abs(cy) <= r * 1.2f; break;
-                default: float d = Mathf.Sqrt(cx * cx + cy * cy); inside = d <= r && d >= r * 0.55f; break;
+                case 0:
+                    inside = cx * cx + cy * cy <= radius * radius;
+                    break;
+                case 1:
+                    inside = Mathf.Abs(cx) <= radius * 0.85f && Mathf.Abs(cy) <= radius * 0.85f;
+                    break;
+                case 2:
+                    inside = Mathf.Abs(cx) + Mathf.Abs(cy) <= radius * 1.2f;
+                    break;
+                default:
+                    float distance = Mathf.Sqrt(cx * cx + cy * cy);
+                    inside = distance <= radius && distance >= radius * 0.55f;
+                    break;
             }
-            if (!inside) return new Color32(0, 0, 0, 0);
-            float shade = 1f - (cy + r) / (4f * r); // subtle top-light gradient
-            return (Color32)new Color(c.r * (0.8f + 0.3f * (1 - shade)), c.g * (0.8f + 0.3f * (1 - shade)), c.b * (0.8f + 0.3f * (1 - shade)), 1f);
+            if (!inside)
+            {
+                return new Color32(0, 0, 0, 0);
+            }
+
+            float shade = 1f - (cy + radius) / (4f * radius); // subtle top-light gradient
+            return (Color32)new Color(color.r * (0.8f + 0.3f * (1 - shade)), color.g * (0.8f + 0.3f * (1 - shade)), color.b * (0.8f + 0.3f * (1 - shade)), 1f);
         }
 
-        static Color32 RoundedRect(int x, int y, int s, int radius, Color32 fill, Color32 edge, int edgeWidth = 4)
+        static Color32 RoundedRect(int column, int row, int spriteSize, int radius, Color32 fill, Color32 edge, int edgeWidth = 4)
         {
-            float dx = Mathf.Max(0, Mathf.Max(radius - x, x - (s - 1 - radius)));
-            float dy = Mathf.Max(0, Mathf.Max(radius - y, y - (s - 1 - radius)));
-            float d = Mathf.Sqrt(dx * dx + dy * dy);
-            if (d > radius) return new Color32(0, 0, 0, 0);
-            bool border = x < edgeWidth || y < edgeWidth || x >= s - edgeWidth || y >= s - edgeWidth || d > radius - edgeWidth;
+            float dx = Mathf.Max(0, Mathf.Max(radius - column, column - (spriteSize - 1 - radius)));
+            float dy = Mathf.Max(0, Mathf.Max(radius - row, row - (spriteSize - 1 - radius)));
+            float distance = Mathf.Sqrt(dx * dx + dy * dy);
+            if (distance > radius)
+            {
+                return new Color32(0, 0, 0, 0);
+            }
+
+            bool border = column < edgeWidth || row < edgeWidth || column >= spriteSize - edgeWidth || row >= spriteSize - edgeWidth || distance > radius - edgeWidth;
             return border ? edge : fill;
         }
 
-        static Color32 StarPixel(int x, int y, int s)
+        static Color32 StarPixel(int column, int row, int spriteSize)
         {
-            float cx = x - s / 2f + 0.5f, cy = y - s / 2f + 0.5f;
+            float cx = column - spriteSize / 2f + 0.5f, cy = row - spriteSize / 2f + 0.5f;
             float ang = Mathf.Atan2(cy, cx), dist = Mathf.Sqrt(cx * cx + cy * cy);
-            float k = Mathf.Cos(5f * (ang - Mathf.PI / 2f)) * 0.5f + 0.5f;
-            float edge = s * (0.22f + 0.24f * k);
+            float spikeFactor = Mathf.Cos(5f * (ang - Mathf.PI / 2f)) * 0.5f + 0.5f;
+            float edge = spriteSize * (0.22f + 0.24f * spikeFactor);
             return dist <= edge ? new Color32(255, 214, 64, 255) : new Color32(0, 0, 0, 0);
         }
     }

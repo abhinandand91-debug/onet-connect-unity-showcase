@@ -43,28 +43,40 @@ namespace Onet.EditorTools
             float left = cx - (text.Length * advance - cell) * 0.5f;
             float bottom = cy - letterHeight * 0.5f;
 
-            for (int i = 0; i < text.Length; i++)
+            for (int textIndex = 0; textIndex < text.Length; textIndex++)
             {
-                char c = text[i];
-                if (!Glyphs.TryGetValue(c, out string rows) && !Glyphs.TryGetValue(char.ToUpperInvariant(c), out rows)) continue;
+                char character = text[textIndex];
+                if (!Glyphs.TryGetValue(character, out string rows) && !Glyphs.TryGetValue(char.ToUpperInvariant(character), out rows))
+                {
+                    continue;
+                }
 
                 for (int row = 0; row < GlyphH; row++)
+                {
                     for (int col = 0; col < GlyphW; col++)
                     {
-                        if (rows[row * GlyphW + col] != '#') continue;
+                        if (rows[row * GlyphW + col] != '#')
+                        {
+                            continue;
+                        }
                         // glyph rows go top to bottom, the canvas goes bottom to top
-                        float px = left + i * advance + col * cell;
+                        float px = left + textIndex * advance + col * cell;
                         float py = bottom + (GlyphH - 1 - row) * cell;
                         FillCell(canvas, px, py, cell, color);
                     }
+                }
             }
         }
 
-        private static void FillCell(PixelCanvas canvas, float x, float y, float size, Color color)
+        private static void FillCell(PixelCanvas canvas, float xPosition, float yPosition, float size, Color color)
         {
-            for (int py = Mathf.FloorToInt(y); py < Mathf.CeilToInt(y + size); py++)
-                for (int px = Mathf.FloorToInt(x); px < Mathf.CeilToInt(x + size); px++)
+            for (int py = Mathf.FloorToInt(yPosition); py < Mathf.CeilToInt(yPosition + size); py++)
+            {
+                for (int px = Mathf.FloorToInt(xPosition); px < Mathf.CeilToInt(xPosition + size); px++)
+                {
                     canvas.Blend(px, py, color, 1f);
+                }
+            }
         }
     }
 }

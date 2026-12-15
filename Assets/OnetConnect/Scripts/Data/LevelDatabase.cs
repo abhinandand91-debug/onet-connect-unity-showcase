@@ -35,23 +35,41 @@ namespace Onet.Data
         public LevelData Get(int levelNumber, out bool isEndless)
         {
             isEndless = false;
-            if (levelNumber >= 1 && levelNumber <= levels.Count) return levels[levelNumber - 1];
-            if (endlessPool.Count == 0) return levels.Count > 0 ? levels[levels.Count - 1] : null;
+            if (levelNumber >= 1 && levelNumber <= levels.Count)
+            {
+                return levels[levelNumber - 1];
+            }
+
+            if (endlessPool.Count == 0)
+            {
+                return levels.Count > 0 ? levels[levels.Count - 1] : null;
+            }
+
             isEndless = true;
             return endlessPool[(levelNumber - levels.Count - 1) % endlessPool.Count];
         }
 
         public Chapter ChapterFor(int levelNumber)
         {
-            foreach (var c in chapters)
-                if (levelNumber >= c.firstLevel && levelNumber <= c.lastLevel) return c;
+            foreach (var chapter in chapters)
+            {
+                if (levelNumber >= chapter.firstLevel && levelNumber <= chapter.lastLevel)
+                {
+                    return chapter;
+                }
+            }
+
             return chapters.Count > 0 ? chapters[chapters.Count - 1] : null;
         }
 
         /// <summary>Theme resolution order: level override → chapter → first chapter.</summary>
         public TileTheme ThemeFor(LevelData level)
         {
-            if (level != null && level.theme != null) return level.theme;
+            if (level != null && level.theme != null)
+            {
+                return level.theme;
+            }
+
             var ch = ChapterFor(level != null ? level.levelNumber : 1);
             return ch?.theme;
         }

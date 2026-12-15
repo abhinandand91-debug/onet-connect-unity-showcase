@@ -37,11 +37,27 @@ namespace Onet.Runtime.Juice
         readonly Stack<TextMeshPro> _textPool = new Stack<TextMeshPro>();
         Vector3 _camHome;
 
-        void Awake() { if (cam == null) cam = Camera.main; }
+        // ------------------------------------------------------------------ handlers
+
+        int _lastCombo;
+        Vector3 _lastMid;
+
+        //--------- Unity Methods ------
+        void Awake()
+        {
+            if (cam == null)
+            {
+                cam = Camera.main;
+            }
+        }
 
         void OnEnable()
         {
-            if (cam != null) _camHome = cam.transform.position;
+            if (cam != null)
+            {
+                _camHome = cam.transform.position;
+            }
+
             game.TileSelected += OnSelected;
             game.TileRejected += OnRejected;
             game.MatchResolved += OnMatch;
@@ -64,41 +80,59 @@ namespace Onet.Runtime.Juice
             game.LevelLost -= OnLost;
         }
 
-        // ------------------------------------------------------------------ handlers
-
-        int _lastCombo;
-        Vector3 _lastMid;
-
+        //--------- Unity Methods ------
         // Taps are sound-only: particles are reserved for correct matches.
-        void OnSelected(Cell c) => sfx.Play(Sfx.Select);
-        void OnRejected(Cell c) => sfx.Play(Sfx.Reject);
+        void OnSelected(Cell cell) => sfx.Play(Sfx.Select);
+        void OnRejected(Cell cell) => sfx.Play(Sfx.Reject);
 
-        void OnMatch(Vector3 a, Vector3 b, int combo, int turns)
+        void OnMatch(Vector3 firstVector, Vector3 secondVector, int combo, int turns)
         {
             _lastCombo = combo;
-            _lastMid = (a + b) * 0.5f;
+            _lastMid = (firstVector + secondVector) * 0.5f;
             sfx.PlayMatch(combo);
-            Spawn(matchFx, a, 0.8f);
-            Spawn(matchFx, b, 0.8f);
+            Spawn(matchFx, firstVector, 0.8f);
+            Spawn(matchFx, secondVector, 0.8f);
             if (combo >= 2 && comboFx != null && comboFx.Length > 0)
+            {
                 Spawn(comboFx[Mathf.Clamp(combo - 2, 0, comboFx.Length - 1)], _lastMid, 1f + 0.15f * combo);
-            if (combo >= 4) StartCoroutine(CameraNudge(0.05f * combo, 0.18f));
+            }
+
+            if (combo >= 4)
+            {
+                StartCoroutine(CameraNudge(0.05f * combo, 0.18f));
+            }
         }
 
         void OnPair(int gained) => FloatText($"+{gained}", _lastMid, _lastCombo);
 
-        void OnShuffled() { sfx.Play(Sfx.Shuffle); Spawn(shuffleFx, board.transform.position, 1.6f); }
-        void OnHint(Cell a, Cell b) { sfx.Play(Sfx.Hint); Spawn(hintFx, board.CellToWorld(a), 0.6f); Spawn(hintFx, board.CellToWorld(b), 0.6f); }
+        void OnShuffled()
+        {
+            sfx.Play(Sfx.Shuffle);
+            Spawn(shuffleFx, board.transform.position, 1.6f);
+        }
+        void OnHint(Cell firstCell, Cell secondCell)
+        {
+            sfx.Play(Sfx.Hint);
+            Spawn(hintFx, board.CellToWorld(firstCell), 0.6f);
+            Spawn(hintFx, board.CellToWorld(secondCell), 0.6f);
+        }
 
         void OnWon(int stars, int score, int coins)
         {
             sfx.Play(Sfx.Win);
-            var p = board.transform.position;
-            Spawn(winFx, p, 2f);
-            for (int i = 0; i < stars; i++) StartCoroutine(DelayedSpawn(winFx, p + new Vector3((i - 1) * 2.5f, 3f, 0), 1.2f, 0.25f * (i + 1)));
+            var boardPosition = board.transform.position;
+            Spawn(winFx, boardPosition, 2f);
+            for (int starIndex = 0; starIndex < stars; starIndex++)
+            {
+                StartCoroutine(DelayedSpawn(winFx, boardPosition + new Vector3((starIndex - 1) * 2.5f, 3f, 0), 1.2f, 0.25f * (starIndex + 1)));
+            }
         }
 
-        void OnLost() { sfx.Play(Sfx.Lose); Spawn(loseFx, board.transform.position, 1.5f); }
+        void OnLost()
+        {
+            sfx.Play(Sfx.Lose);
+            Spawn(loseFx, board.transform.position, 1.5f);
+        }
 
         // ------------------------------------------------------------------ spawning
 
@@ -110,31 +144,64 @@ namespace Onet.Runtime.Juice
 
         void Spawn(GameObject prefab, Vector3 world, float cellScale)
         {
-            if (prefab == null) return;
+            if (prefab == null)
+            {
+                return;
+            }
+
             var go = Rent(prefab);
             go.transform.position = new Vector3(world.x, world.y, 0f);
             go.transform.localScale = Vector3.one * cellScale * Mathf.Max(0.5f, board.CellSize);
-            foreach (var r in go.GetComponentsInChildren<ParticleSystemRenderer>(true)) r.sortingOrder = particleSortingOrder;
+            foreach (var particleSystemRenderer in go.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            {
+                particleSystemRenderer.sortingOrder = particleSortingOrder;
+            }
+
             go.SetActive(true);
-            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true)) { ps.Clear(true); ps.Play(true); }
+            foreach (var ps in go.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                ps.Clear(true);
+                ps.Play(true);
+            }
             StartCoroutine(Return(prefab, go, fxLifetime));
         }
 
         GameObject Rent(GameObject prefab)
         {
-            if (!_pools.TryGetValue(prefab, out var stack)) _pools[prefab] = stack = new Stack<GameObject>();
-            while (stack.Count > 0) { var g = stack.Pop(); if (g != null) return g; }
+            if (!_pools.TryGetValue(prefab, out var stack))
+            {
+                _pools[prefab] = stack = new Stack<GameObject>();
+            }
+
+            while (stack.Count > 0)
+            {
+                var targetObject = stack.Pop();
+                if (targetObject != null)
+                {
+                    return targetObject;
+                }
+            }
             var inst = Instantiate(prefab, transform);
             // Prefabs from the pack may carry self-destruct scripts; pooling owns lifetime instead.
-            foreach (var d in inst.GetComponentsInChildren<MonoBehaviour>(true))
-                if (d != null && d.GetType().Name.Contains("Destroy")) Destroy(d);
+            foreach (var monoBehaviour in inst.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (monoBehaviour != null && monoBehaviour.GetType().Name.Contains("Destroy"))
+                {
+                    Destroy(monoBehaviour);
+                }
+            }
+
             return inst;
         }
 
         IEnumerator Return(GameObject prefab, GameObject go, float after)
         {
             yield return new WaitForSeconds(after);
-            if (go == null) yield break;
+            if (go == null)
+            {
+                yield break;
+            }
+
             go.SetActive(false);
             _pools[prefab].Push(go);
         }
@@ -143,49 +210,59 @@ namespace Onet.Runtime.Juice
 
         void FloatText(string msg, Vector3 world, int combo)
         {
-            var t = _textPool.Count > 0 ? _textPool.Pop() : CreateText();
-            t.text = msg;
-            t.color = Color.Lerp(Color.white, new Color(1f, 0.8f, 0.2f), Mathf.Clamp01((combo - 1) / 4f));
-            t.fontSize = 6f + combo * 0.8f;
-            t.gameObject.SetActive(true);
-            StartCoroutine(FloatRoutine(t, new Vector3(world.x, world.y, 0)));
+            var textMeshPro = _textPool.Count > 0 ? _textPool.Pop() : CreateText();
+            textMeshPro.text = msg;
+            textMeshPro.color = Color.Lerp(Color.white, new Color(1f, 0.8f, 0.2f), Mathf.Clamp01((combo - 1) / 4f));
+            textMeshPro.fontSize = 6f + combo * 0.8f;
+            textMeshPro.gameObject.SetActive(true);
+            StartCoroutine(FloatRoutine(textMeshPro, new Vector3(world.x, world.y, 0)));
         }
 
         TextMeshPro CreateText()
         {
             var go = new GameObject("FloatText");
             go.transform.SetParent(transform, false);
-            var t = go.AddComponent<TextMeshPro>();
-            t.alignment = TextAlignmentOptions.Center;
-            t.fontStyle = FontStyles.Bold;
-            if (floatFont != null) t.font = floatFont;
-            t.sortingOrder = particleSortingOrder + 10;
-            t.outlineWidth = 0.25f;
-            t.outlineColor = new Color32(60, 40, 10, 255);
-            return t;
+            var textMeshPro = go.AddComponent<TextMeshPro>();
+            textMeshPro.alignment = TextAlignmentOptions.Center;
+            textMeshPro.fontStyle = FontStyles.Bold;
+            if (floatFont != null)
+            {
+                textMeshPro.font = floatFont;
+            }
+
+            textMeshPro.sortingOrder = particleSortingOrder + 10;
+            textMeshPro.outlineWidth = 0.25f;
+            textMeshPro.outlineColor = new Color32(60, 40, 10, 255);
+            return textMeshPro;
         }
 
-        IEnumerator FloatRoutine(TextMeshPro t, Vector3 start)
+        IEnumerator FloatRoutine(TextMeshPro textMeshPro, Vector3 start)
         {
             const float dur = 0.8f;
-            for (float e = 0; e < dur; e += Time.deltaTime)
+            for (float elapsed = 0; elapsed < dur; elapsed += Time.deltaTime)
             {
-                float k = e / dur;
-                t.transform.position = start + Vector3.up * (floatTextRise * (1f - (1f - k) * (1f - k)));
-                t.transform.localScale = Vector3.one * (k < 0.15f ? Mathf.Lerp(0.5f, 1.2f, k / 0.15f) : 1.2f - 0.2f * k);
-                var c = t.color; c.a = k < 0.6f ? 1f : 1f - (k - 0.6f) / 0.4f; t.color = c;
+                float progress = elapsed / dur;
+                textMeshPro.transform.position = start + Vector3.up * (floatTextRise * (1f - (1f - progress) * (1f - progress)));
+                textMeshPro.transform.localScale = Vector3.one * (progress < 0.15f ? Mathf.Lerp(0.5f, 1.2f, progress / 0.15f) : 1.2f - 0.2f * progress);
+                var textColor = textMeshPro.color;
+                textColor.a = progress < 0.6f ? 1f : 1f - (progress - 0.6f) / 0.4f;
+                textMeshPro.color = textColor;
                 yield return null;
             }
-            t.gameObject.SetActive(false);
-            _textPool.Push(t);
+            textMeshPro.gameObject.SetActive(false);
+            _textPool.Push(textMeshPro);
         }
 
         IEnumerator CameraNudge(float amount, float duration)
         {
-            if (cam == null) yield break;
-            for (float e = 0; e < duration; e += Time.deltaTime)
+            if (cam == null)
             {
-                float fall = 1f - e / duration;
+                yield break;
+            }
+
+            for (float elapsed = 0; elapsed < duration; elapsed += Time.deltaTime)
+            {
+                float fall = 1f - elapsed / duration;
                 cam.transform.position = _camHome + (Vector3)(Random.insideUnitCircle * amount * fall);
                 yield return null;
             }

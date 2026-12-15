@@ -40,13 +40,25 @@ namespace Onet.Runtime.Boot
         float _timeScaleBeforePause = 1f;
         bool _platformPaused;
 
+        //--------- Unity Methods ------
         void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
             Instance = this;
             Loader = GetComponent<SceneLoader>();
-            if (Loader == null) Loader = gameObject.AddComponent<SceneLoader>();
-            if (persistent) DontDestroyOnLoad(gameObject);
+            if (Loader == null)
+            {
+                Loader = gameObject.AddComponent<SceneLoader>();
+            }
+
+            if (persistent)
+            {
+                DontDestroyOnLoad(gameObject);
+            }
 
             Playables.Paused += OnPlatformPause;
             Playables.Resumed += OnPlatformResume;
@@ -67,29 +79,49 @@ namespace Onet.Runtime.Boot
             }
         }
 
-        IEnumerator LoadWhenReady(PlayablesSaveStore cloud)
-        {
-            for (float t = 0f; !cloud.Ready && t < cloudLoadTimeout; t += Time.unscaledDeltaTime) yield return null;
-            cloud.Abandon();
-            Save.Load(config);
-            IsReady = true;
-        }
-
         void OnDestroy()
         {
             Playables.Paused -= OnPlatformPause;
             Playables.Resumed -= OnPlatformResume;
             Playables.AudioEnabledChanged -= ApplyAudio;
-            if (_platformPaused) OnPlatformResume();
-            if (Instance == this) Instance = null;
+            if (_platformPaused)
+            {
+                OnPlatformResume();
+            }
+
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        //--------- Unity Methods ------
+        IEnumerator LoadWhenReady(PlayablesSaveStore cloud)
+        {
+            for (float elapsed = 0f; !cloud.Ready && elapsed < cloudLoadTimeout; elapsed += Time.unscaledDeltaTime)
+            {
+                yield return null;
+            }
+
+            cloud.Abandon();
+            Save.Load(config);
+            IsReady = true;
         }
 
         // GameController shows its own pause card; this stops everything else (tweens, FX, sound) and saves.
         void OnPlatformPause()
         {
-            if (_platformPaused) return;
+            if (_platformPaused)
+            {
+                return;
+            }
+
             _platformPaused = true;
-            if (IsReady) Save.Save();
+            if (IsReady)
+            {
+                Save.Save();
+            }
+
             _timeScaleBeforePause = Time.timeScale;
             Time.timeScale = 0f;
             AudioListener.pause = true;
@@ -97,7 +129,11 @@ namespace Onet.Runtime.Boot
 
         void OnPlatformResume()
         {
-            if (!_platformPaused) return;
+            if (!_platformPaused)
+            {
+                return;
+            }
+
             _platformPaused = false;
             Time.timeScale = _timeScaleBeforePause;
             AudioListener.pause = false;
@@ -112,7 +148,9 @@ namespace Onet.Runtime.Boot
             var go = new GameObject("AppServices (scene fallback)");
             go.SetActive(false);                       // let us set the fields before Awake runs
             var ctx = go.AddComponent<AppServices>();
-            ctx.config = config; ctx.database = database; ctx.persistent = false;
+            ctx.config = config;
+            ctx.database = database;
+            ctx.persistent = false;
             go.SetActive(true);
             return ctx;
         }
@@ -120,7 +158,11 @@ namespace Onet.Runtime.Boot
         /// <summary>Tears the singleton down (tests, "reset app" debug command).</summary>
         public static void Shutdown()
         {
-            if (Instance != null) Destroy(Instance.gameObject);
+            if (Instance != null)
+            {
+                Destroy(Instance.gameObject);
+            }
+
             Instance = null;
         }
     }

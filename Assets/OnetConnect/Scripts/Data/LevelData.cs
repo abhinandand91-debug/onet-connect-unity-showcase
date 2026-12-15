@@ -61,8 +61,38 @@ namespace Onet.Data
         public LevelMetrics metrics;
 
         public bool HasBakedDeal => bakedTiles != null && bakedTiles.Length == width * height;
-        public int SlotCount { get { int n = 0; foreach (var c in layout) if (c == LayoutCell.Slot) n++; return n; } }
+        public int SlotCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var layoutCell in layout)
+                {
+                    if (layoutCell == LayoutCell.Slot)
+                    {
+                        count++;
+                    }
+                }
 
+                return count;
+            }
+        }
+
+        //--------- Unity Methods ------
+        void OnValidate()
+        {
+            if (threeStarFraction < twoStarFraction)
+            {
+                threeStarFraction = twoStarFraction;
+            }
+
+            if (theme != null && theme.IconCount > 0 && tileTypes > theme.IconCount)
+            {
+                Debug.LogWarning($"{name}: tileTypes ({tileTypes}) exceeds theme icons ({theme.IconCount})", this);
+            }
+        }
+
+        //--------- Unity Methods ------
         public LevelSpec ToSpec(int? seedOverride = null) => new LevelSpec
         {
             Width = width,
@@ -82,16 +112,26 @@ namespace Onet.Data
             error = null;
             if (!forceFresh && HasBakedDeal)
             {
-                var b = new BoardModel(width, height);
-                for (int y = 0; y < height; y++)
-                    for (int x = 0; x < width; x++)
+                var boardModel = new BoardModel(width, height);
+                for (int row = 0; row < height; row++)
+                {
+                    for (int column = 0; column < width; column++)
                     {
-                        int i = y * width + x;
-                        if (layout[i] == LayoutCell.Blocked) b.Set(x, y, BoardModel.Blocked);
-                        b.SetSlot(x, y, layout[i] == LayoutCell.Slot);
-                        if (layout[i] == LayoutCell.Slot) b.Set(x, y, bakedTiles[i]);
+                        int index = row * width + column;
+                        if (layout[index] == LayoutCell.Blocked)
+                        {
+                            boardModel.Set(column, row, BoardModel.Blocked);
+                        }
+
+                        boardModel.SetSlot(column, row, layout[index] == LayoutCell.Slot);
+                        if (layout[index] == LayoutCell.Slot)
+                        {
+                            boardModel.Set(column, row, bakedTiles[index]);
+                        }
                     }
-                return b;
+                }
+
+                return boardModel;
             }
             var spec = ToSpec(forceFresh ? UnityEngine.Random.Range(1, int.MaxValue / 2) : seed);
             var res = BoardGenerator.Generate(spec);
@@ -101,9 +141,16 @@ namespace Onet.Data
 
         public void EnsureArrays()
         {
-            int n = width * height;
-            if (layout == null || layout.Length != n) Resize(width, height);
-            if (fixedTypes == null || fixedTypes.Length != n) fixedTypes = new int[n];
+            int count = width * height;
+            if (layout == null || layout.Length != count)
+            {
+                Resize(width, height);
+            }
+
+            if (fixedTypes == null || fixedTypes.Length != count)
+            {
+                fixedTypes = new int[count];
+            }
         }
 
         /// <summary>Resizes the grid keeping the top-left content.</summary>
@@ -111,24 +158,22 @@ namespace Onet.Data
         {
             var newLayout = new LayoutCell[newW * newH];
             var newFixed = new int[newW * newH];
-            for (int y = 0; y < newH; y++)
-                for (int x = 0; x < newW; x++)
+            for (int row = 0; row < newH; row++)
+            {
+                for (int column = 0; column < newW; column++)
                 {
-                    int ni = y * newW + x;
-                    bool had = layout != null && x < width && y < height && y * width + x < layout.Length;
-                    newLayout[ni] = had ? layout[y * width + x] : LayoutCell.Slot;
-                    newFixed[ni] = had && fixedTypes != null && y * width + x < fixedTypes.Length ? fixedTypes[y * width + x] : 0;
+                    int ni = row * newW + column;
+                    bool had = layout != null && column < width && row < height && row * width + column < layout.Length;
+                    newLayout[ni] = had ? layout[row * width + column] : LayoutCell.Slot;
+                    newFixed[ni] = had && fixedTypes != null && row * width + column < fixedTypes.Length ? fixedTypes[row * width + column] : 0;
                 }
-            width = newW; height = newH;
-            layout = newLayout; fixedTypes = newFixed;
-            bakedTiles = Array.Empty<int>();
-        }
+            }
 
-        void OnValidate()
-        {
-            if (threeStarFraction < twoStarFraction) threeStarFraction = twoStarFraction;
-            if (theme != null && theme.IconCount > 0 && tileTypes > theme.IconCount)
-                Debug.LogWarning($"{name}: tileTypes ({tileTypes}) exceeds theme icons ({theme.IconCount})", this);
+            width = newW;
+            height = newH;
+            layout = newLayout;
+            fixedTypes = newFixed;
+            bakedTiles = Array.Empty<int>();
         }
     }
 }

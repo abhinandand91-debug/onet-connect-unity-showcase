@@ -36,15 +36,42 @@ namespace Onet.Runtime
         public void Load(GameConfig config)
         {
             string json = _store.Read();
-            try { Data = string.IsNullOrEmpty(json) ? new SaveData() : JsonUtility.FromJson<SaveData>(json) ?? new SaveData(); }
-            catch (Exception e) { Debug.LogWarning("Unreadable save, starting fresh: " + e.Message); Data = new SaveData(); }
-            if (Data.stars == null) Data.stars = new List<int>();
-            if (Data.bestScores == null) Data.bestScores = new List<int>();
-            if (Data.tutorialSeen == null) Data.tutorialSeen = new List<string>();
-            if (Data.boosterCounts == null || Data.boosterCounts.Length < 4) Data.boosterCounts = new int[4];
+            try
+            {
+                Data = string.IsNullOrEmpty(json) ? new SaveData() : JsonUtility.FromJson<SaveData>(json) ?? new SaveData();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("Unreadable save, starting fresh: " + exception.Message);
+                Data = new SaveData();
+            }
+            if (Data.stars == null)
+            {
+                Data.stars = new List<int>();
+            }
+
+            if (Data.bestScores == null)
+            {
+                Data.bestScores = new List<int>();
+            }
+
+            if (Data.tutorialSeen == null)
+            {
+                Data.tutorialSeen = new List<string>();
+            }
+
+            if (Data.boosterCounts == null || Data.boosterCounts.Length < 4)
+            {
+                Data.boosterCounts = new int[4];
+            }
+
             if (!Data.boostersSeeded && config != null)
             {
-                foreach (var b in config.boosters) Data.boosterCounts[(int)b.type] = b.startingCount;
+                foreach (var booster in config.boosters)
+                {
+                    Data.boosterCounts[(int)booster.type] = booster.startingCount;
+                }
+
                 Data.boostersSeeded = true;
                 Save();
             }
@@ -52,7 +79,11 @@ namespace Onet.Runtime
 
         public void Save()
         {
-            if (Data == null) return;
+            if (Data == null)
+            {
+                return;
+            }
+
             _store.Write(JsonUtility.ToJson(Data));
             Changed?.Invoke();
         }
@@ -61,21 +92,46 @@ namespace Onet.Runtime
 
         public void MarkTutorialSeen(string step)
         {
-            if (Data.tutorialSeen.Contains(step)) return;
+            if (Data.tutorialSeen.Contains(step))
+            {
+                return;
+            }
+
             Data.tutorialSeen.Add(step);
             Save();
         }
 
-        public void ResetTutorial() { Data.tutorialSeen.Clear(); Save(); }
+        public void ResetTutorial()
+        {
+            Data.tutorialSeen.Clear();
+            Save();
+        }
 
         public int GetStars(int level) => level - 1 < Data.stars.Count ? Data.stars[level - 1] : 0;
-        public int TotalStars() { int s = 0; foreach (int v in Data.stars) s += v; return s; }
+        public int TotalStars()
+        {
+            int total = 0;
+            foreach (int star in Data.stars)
+            {
+                total += star;
+            }
+
+            return total;
+        }
 
         /// <summary>Records a win; returns true if this is a new best star count.</summary>
         public bool RecordWin(int level, int stars, int score, int coins)
         {
-            while (Data.stars.Count < level) Data.stars.Add(0);
-            while (Data.bestScores.Count < level) Data.bestScores.Add(0);
+            while (Data.stars.Count < level)
+            {
+                Data.stars.Add(0);
+            }
+
+            while (Data.bestScores.Count < level)
+            {
+                Data.bestScores.Add(0);
+            }
+
             bool improved = stars > Data.stars[level - 1];
             Data.stars[level - 1] = Mathf.Max(Data.stars[level - 1], stars);
             Data.bestScores[level - 1] = Mathf.Max(Data.bestScores[level - 1], score);
@@ -86,21 +142,33 @@ namespace Onet.Runtime
             return improved;
         }
 
-        public int GetBooster(BoosterType t) => Data.boosterCounts[(int)t];
+        public int GetBooster(BoosterType boosterType) => Data.boosterCounts[(int)boosterType];
 
-        public bool TryConsumeBooster(BoosterType t)
+        public bool TryConsumeBooster(BoosterType boosterType)
         {
-            if (Data.boosterCounts[(int)t] <= 0) return false;
-            Data.boosterCounts[(int)t]--;
+            if (Data.boosterCounts[(int)boosterType] <= 0)
+            {
+                return false;
+            }
+
+            Data.boosterCounts[(int)boosterType]--;
             Save();
             return true;
         }
 
-        public void AddBooster(BoosterType t, int amount) { Data.boosterCounts[(int)t] += amount; Save(); }
+        public void AddBooster(BoosterType boosterType, int amount)
+        {
+            Data.boosterCounts[(int)boosterType] += amount;
+            Save();
+        }
 
         public bool TrySpendCoins(int amount)
         {
-            if (Data.coins < amount) return false;
+            if (Data.coins < amount)
+            {
+                return false;
+            }
+
             Data.coins -= amount;
             Save();
             return true;
@@ -108,7 +176,11 @@ namespace Onet.Runtime
 
 #if UNITY_EDITOR
         [UnityEditor.MenuItem("Onet/Debug/Delete Save")]
-        static void DeleteSave() { PlayerPrefsSaveStore.Delete(); Debug.Log("Onet save deleted"); }
+        static void DeleteSave()
+        {
+            PlayerPrefsSaveStore.Delete();
+            Debug.Log("Onet save deleted");
+        }
 #endif
     }
 }

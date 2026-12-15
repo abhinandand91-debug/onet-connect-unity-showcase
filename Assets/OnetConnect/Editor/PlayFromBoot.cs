@@ -17,20 +17,36 @@ namespace Onet.EditorTools
 
         static PlayFromBoot() => EditorApplication.delayCall += Apply;
 
-        static bool Enabled { get => EditorPrefs.GetBool(Pref, true); set => EditorPrefs.SetBool(Pref, value); }
+        static bool Enabled
+        {
+            get => EditorPrefs.GetBool(Pref, true);
+            set => EditorPrefs.SetBool(Pref, value);
+        }
 
         static void Apply()
         {
-            if (Application.isBatchMode) return;
+            if (Application.isBatchMode)
+            {
+                return;
+            }
+
             var boot = AssetDatabase.LoadAssetAtPath<SceneAsset>(BootPath);
             EditorSceneManager.playModeStartScene = Enabled ? boot : null;
         }
 
         [MenuItem(Menu)]
-        static void Toggle() { Enabled = !Enabled; Apply(); }
+        static void Toggle()
+        {
+            Enabled = !Enabled;
+            Apply();
+        }
 
         [MenuItem(Menu, true)]
-        static bool ToggleValidate() { Menu_SetChecked(); return true; }
+        static bool ToggleValidate()
+        {
+            Menu_SetChecked();
+            return true;
+        }
 
         static void Menu_SetChecked() => UnityEditor.Menu.SetChecked(Menu, Enabled);
     }

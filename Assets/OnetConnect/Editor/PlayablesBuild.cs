@@ -28,14 +28,17 @@ namespace Onet.EditorTools
         [MenuItem("Onet/Build/YouTube Playables (WebGL)")]
         static void BuildMenu()
         {
-            if (Build(DefaultOutput)) EditorUtility.RevealInFinder(Path.Combine(DefaultOutput, "index.html"));
+            if (Build(DefaultOutput))
+            {
+                EditorUtility.RevealInFinder(Path.Combine(DefaultOutput, "index.html"));
+            }
         }
 
         public static void BuildBatch()
         {
             var args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, "-out");
-            string output = i >= 0 && i + 1 < args.Length ? args[i + 1] : DefaultOutput;
+            int index = Array.IndexOf(args, "-out");
+            string output = index >= 0 && index + 1 < args.Length ? args[index + 1] : DefaultOutput;
             EditorApplication.Exit(Build(output) ? 0 : 1);
         }
 
@@ -63,8 +66,12 @@ namespace Onet.EditorTools
                 // Pausing is driven only by the SDK's onPause / onResume, not by the page losing focus.
                 PlayerSettings.runInBackground = true;
 
-                var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-                if (Directory.Exists(output)) Directory.Delete(output, true);
+                var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+                if (Directory.Exists(output))
+                {
+                    Directory.Delete(output, true);
+                }
+
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes, locationPathName = output, target = BuildTarget.WebGL, options = BuildOptions.None,
@@ -88,7 +95,11 @@ namespace Onet.EditorTools
         {
             var settings = Type.GetType("UnityEditor.WebGL.UserBuildSettings, UnityEditor.WebGL.Extensions");
             var prop = settings?.GetProperty("codeOptimization", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            if (prop == null) { Debug.LogWarning("[Playables] WebGL code optimisation setting not found; left as is"); return; }
+            if (prop == null)
+            {
+                Debug.LogWarning("[Playables] WebGL code optimisation setting not found; left as is");
+                return;
+            }
             prop.SetValue(null, Enum.Parse(prop.PropertyType, value));
             Debug.Log("[Playables] WebGL code optimisation: " + value);
         }
@@ -97,22 +108,48 @@ namespace Onet.EditorTools
         public static bool CheckBundle(string root)
         {
             var files = Directory.GetFiles(root, "*", SearchOption.AllDirectories)
-                                 .Where(f => !Path.GetFileName(f).StartsWith(".")).Select(f => new FileInfo(f)).ToList();
+                                 .Where(filePath => !Path.GetFileName(filePath).StartsWith(".")).Select(filePath => new FileInfo(filePath)).ToList();
             bool ok = true;
-            void Fail(string msg) { ok = false; Debug.LogError("[Playables] " + msg); }
-
-            if (!File.Exists(Path.Combine(root, "index.html"))) Fail("index.html missing at bundle root");
-            if (files.Count > MaxFiles) Fail($"{files.Count} files, limit is {MaxFiles}");
-            long total = 0;
-            foreach (var f in files.OrderByDescending(f => f.Length))
+            void Fail(string msg)
             {
-                total += f.Length;
-                string rel = Path.GetRelativePath(root, f.FullName);
-                if (!FileNameRule.IsMatch(f.Name)) Fail($"file name not allowed: {rel}");
-                if (f.Length > MaxFileBytes) Fail($"{rel} is {Mb(f.Length)}, limit is {Mb(MaxFileBytes)}");
-                else if (f.Length > SuggestedFileBytes) Debug.Log($"[Playables] {rel}: {Mb(f.Length)} (over the suggested 512 KiB)");
+                ok = false;
+                Debug.LogError("[Playables] " + msg);
             }
-            if (total > MaxTotalBytes) Fail($"bundle is {Mb(total)}, limit is {Mb(MaxTotalBytes)}");
+
+            if (!File.Exists(Path.Combine(root, "index.html")))
+            {
+                Fail("index.html missing at bundle root");
+            }
+
+            if (files.Count > MaxFiles)
+            {
+                Fail($"{files.Count} files, limit is {MaxFiles}");
+            }
+
+            long total = 0;
+            foreach (var fileInfo in files.OrderByDescending(candidate => candidate.Length))
+            {
+                total += fileInfo.Length;
+                string rel = Path.GetRelativePath(root, fileInfo.FullName);
+                if (!FileNameRule.IsMatch(fileInfo.Name))
+                {
+                    Fail($"file name not allowed: {rel}");
+                }
+
+                if (fileInfo.Length > MaxFileBytes)
+                {
+                    Fail($"{rel} is {Mb(fileInfo.Length)}, limit is {Mb(MaxFileBytes)}");
+                }
+                else if (fileInfo.Length > SuggestedFileBytes)
+                {
+                    Debug.Log($"[Playables] {rel}: {Mb(fileInfo.Length)} (over the suggested 512 KiB)");
+                }
+            }
+            if (total > MaxTotalBytes)
+            {
+                Fail($"bundle is {Mb(total)}, limit is {Mb(MaxTotalBytes)}");
+            }
+
             Debug.Log($"[Playables] bundle {(ok ? "OK" : "FAILED")}: {files.Count} files, {Mb(total)} uncompressed, at {Path.GetFullPath(root)}");
             return ok;
         }

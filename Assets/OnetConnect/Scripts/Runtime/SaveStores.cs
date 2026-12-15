@@ -45,9 +45,21 @@ namespace Onet.Runtime
         {
             Playables.LoadData((ok, text) =>
             {
-                if (_abandoned) return;
-                if (ok) { _loaded = text ?? ""; _writable = true; }
-                else Debug.LogWarning("[Playables] loadData failed, progress will not be saved this session: " + text);
+                if (_abandoned)
+                {
+                    return;
+                }
+
+                if (ok)
+                {
+                    _loaded = text ?? "";
+                    _writable = true;
+                }
+                else
+                {
+                    Debug.LogWarning("[Playables] loadData failed, progress will not be saved this session: " + text);
+                }
+
                 Ready = true;
             });
         }
@@ -55,7 +67,11 @@ namespace Onet.Runtime
         /// <summary>loadData never answered: start with a fresh, unsaved game rather than hang on the loading screen.</summary>
         public void Abandon()
         {
-            if (Ready) return;
+            if (Ready)
+            {
+                return;
+            }
+
             _abandoned = true;
             Ready = true;
             Debug.LogWarning("[Playables] loadData timed out, progress will not be saved this session");
@@ -65,14 +81,30 @@ namespace Onet.Runtime
 
         public void Write(string json)
         {
-            if (!_writable) return;
-            if (_inFlight) { _queued = json; return; }
+            if (!_writable)
+            {
+                return;
+            }
+
+            if (_inFlight)
+            {
+                _queued = json;
+                return;
+            }
             _inFlight = true;
             Playables.SaveData(json, ok =>
             {
-                if (!ok) Debug.LogWarning("[Playables] saveData failed");
+                if (!ok)
+                {
+                    Debug.LogWarning("[Playables] saveData failed");
+                }
+
                 _inFlight = false;
-                if (_queued == null) return;
+                if (_queued == null)
+                {
+                    return;
+                }
+
                 string next = _queued;
                 _queued = null;
                 Write(next);

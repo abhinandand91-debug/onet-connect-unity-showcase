@@ -61,24 +61,40 @@ namespace Onet.Tests
             PrepareCamera();
 
             game.StartLevel(5);
-            while (game.State != GameState.Playing) yield return null;
+            while (game.State != GameState.Playing)
+            {
+                yield return null;
+            }
+
             game.Pause();
             yield return new WaitForSeconds(0.5f);
             yield return Shot(dir, "pause");
 
             game.Resume();
             game.Timer.AddTime(-game.Timer.TimeLeft + 0.05f);
-            while (game.State != GameState.Lost) yield return null;
+            while (game.State != GameState.Lost)
+            {
+                yield return null;
+            }
+
             yield return new WaitForSeconds(0.8f);
             yield return Shot(dir, "lose");
 
             var popups = GameObject.Find("LosePanel");
-            if (popups != null) popups.SetActive(false);
+            if (popups != null)
+            {
+                popups.SetActive(false);
+            }
+
             _rt = new RenderTexture(1920, 1080, 24);
             Camera.main.targetTexture = _rt;
             Canvas.ForceUpdateCanvases();
             game.StartLevel(31);
-            while (game.State != GameState.Playing) yield return null;
+            while (game.State != GameState.Playing)
+            {
+                yield return null;
+            }
+
             yield return new WaitForSeconds(0.8f);
             yield return Shot(dir, "landscape_lv31");
         }
@@ -99,10 +115,10 @@ namespace Onet.Tests
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = cam;
             canvas.planeDistance = 5f;
-            for (int i = 0; i < 3; i++)
+            for (int index = 0; index < 3; index++)
             {
                 yield return new WaitForSecondsRealtime(0.45f);
-                yield return Shot(dir, "boot" + i);
+                yield return Shot(dir, "boot" + index);
             }
             Onet.Runtime.Boot.AppServices.Shutdown();
         }
@@ -124,18 +140,37 @@ namespace Onet.Tests
             foreach (int lv in new[] { 1, 10, 11, 21, 31, 41, 51 })
             {
                 game.StartLevel(lv);
-                while (game.State != GameState.Playing) yield return null;
-                if (lv >= 11) { game.TryFindMove(out Cell a, out Cell b); board.SimulateTap(a); }
+                while (game.State != GameState.Playing)
+                {
+                    yield return null;
+                }
+
+                if (lv >= 11)
+                {
+                    game.TryFindMove(out Cell firstCell, out Cell secondCell);
+                    board.SimulateTap(firstCell);
+                }
                 yield return new WaitForSeconds(0.7f);
                 yield return Shot(dir, $"lv{lv:00}");
             }
             game.StartLevel(1);
-            while (game.State != GameState.Playing) yield return null;
+            while (game.State != GameState.Playing)
+            {
+                yield return null;
+            }
+
             for (int guard = 0; guard < 100 && game.State != GameState.Won; guard++)
             {
-                if (game.State == GameState.Playing && game.TryFindMove(out Cell a, out Cell b)) { board.SimulateTap(a); board.SimulateTap(b); }
+                if (game.State == GameState.Playing && game.TryFindMove(out Cell firstCell, out Cell secondCell))
+                {
+                    board.SimulateTap(firstCell);
+                    board.SimulateTap(secondCell);
+                }
                 yield return null;
-                while (game.State == GameState.Resolving) yield return null;
+                while (game.State == GameState.Resolving)
+                {
+                    yield return null;
+                }
             }
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Shot(dir, "win_confetti");

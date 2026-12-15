@@ -11,10 +11,14 @@ namespace Onet.Core
     [Serializable]
     public struct Cell : IEquatable<Cell>
     {
-        public int X;
-        public int Y;
+        public int Column;
+        public int Row;
 
-        public Cell(int x, int y) { X = x; Y = y; }
+        public Cell(int column, int row)
+        {
+            Column = column;
+            Row = row;
+        }
 
         public static readonly Cell Up    = new Cell(0, -1);
         public static readonly Cell Down  = new Cell(0, 1);
@@ -22,14 +26,14 @@ namespace Onet.Core
         public static readonly Cell Right = new Cell(1, 0);
         public static readonly Cell[] Directions = { Up, Right, Down, Left };
 
-        public static Cell operator +(Cell a, Cell b) => new Cell(a.X + b.X, a.Y + b.Y);
-        public static Cell operator -(Cell a, Cell b) => new Cell(a.X - b.X, a.Y - b.Y);
-        public static bool operator ==(Cell a, Cell b) => a.X == b.X && a.Y == b.Y;
-        public static bool operator !=(Cell a, Cell b) => !(a == b);
+        public static Cell operator +(Cell firstCell, Cell secondCell) => new Cell(firstCell.Column + secondCell.Column, firstCell.Row + secondCell.Row);
+        public static Cell operator -(Cell firstCell, Cell secondCell) => new Cell(firstCell.Column - secondCell.Column, firstCell.Row - secondCell.Row);
+        public static bool operator ==(Cell firstCell, Cell secondCell) => firstCell.Column == secondCell.Column && firstCell.Row == secondCell.Row;
+        public static bool operator !=(Cell firstCell, Cell secondCell) => !(firstCell == secondCell);
 
         public bool Equals(Cell other) => this == other;
-        public override bool Equals(object obj) => obj is Cell c && c == this;
-        public override int GetHashCode() => (X * 73856093) ^ (Y * 19349663);
-        public override string ToString() => $"({X},{Y})";
+        public override bool Equals(object obj) => obj is Cell cell && cell == this;
+        public override int GetHashCode() => (Column * 73856093) ^ (Row * 19349663);
+        public override string ToString() => $"({Column},{Row})";
     }
 }

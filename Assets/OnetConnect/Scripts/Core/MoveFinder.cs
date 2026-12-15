@@ -4,10 +4,14 @@ namespace Onet.Core
 {
     public struct Move
     {
-        public Cell A;
-        public Cell B;
-        public Move(Cell a, Cell b) { A = a; B = b; }
-        public override string ToString() => $"{A}<->{B}";
+        public Cell First;
+        public Cell Second;
+        public Move(Cell first, Cell second)
+        {
+            First = first;
+            Second = second;
+        }
+        public override string ToString() => $"{First}<->{Second}";
     }
 
     /// <summary>
@@ -25,17 +29,21 @@ namespace Onet.Core
 
         void Group(BoardModel board)
         {
-            foreach (var l in _byType.Values) { l.Clear(); _pool.Push(l); }
-            _byType.Clear();
-            foreach (var c in board.AllTiles())
+            foreach (var typeList in _byType.Values)
             {
-                int t = board.Get(c);
-                if (!_byType.TryGetValue(t, out var list))
+                typeList.Clear();
+                _pool.Push(typeList);
+            }
+            _byType.Clear();
+            foreach (var cell in board.AllTiles())
+            {
+                int tileType = board.Get(cell);
+                if (!_byType.TryGetValue(tileType, out var list))
                 {
                     list = _pool.Count > 0 ? _pool.Pop() : new List<Cell>(8);
-                    _byType[t] = list;
+                    _byType[tileType] = list;
                 }
-                list.Add(c);
+                list.Add(cell);
             }
         }
 
@@ -44,24 +52,46 @@ namespace Onet.Core
         {
             Group(board);
             foreach (var list in _byType.Values)
-                for (int i = 0; i < list.Count; i++)
-                    for (int j = i + 1; j < list.Count; j++)
-                        if (_path.CanConnect(board, list[i], list[j], MaxTurns))
-                            return new Move(list[i], list[j]);
+            {
+                for (int listIndex = 0; listIndex < list.Count; listIndex++)
+                {
+                    for (int pairIndex = listIndex + 1; pairIndex < list.Count; pairIndex++)
+                    {
+                        if (_path.CanConnect(board, list[listIndex], list[pairIndex], MaxTurns))
+                        {
+                            return new Move(list[listIndex], list[pairIndex]);
+                        }
+                    }
+                }
+            }
+
             return null;
         }
 
         /// <summary>All legal moves (used by solver and difficulty metrics).</summary>
         public List<Move> FindAll(BoardModel board, List<Move> result = null)
         {
-            if (result == null) result = new List<Move>();
+            if (result == null)
+            {
+                result = new List<Move>();
+            }
+
             result.Clear();
             Group(board);
             foreach (var list in _byType.Values)
-                for (int i = 0; i < list.Count; i++)
-                    for (int j = i + 1; j < list.Count; j++)
-                        if (_path.CanConnect(board, list[i], list[j], MaxTurns))
-                            result.Add(new Move(list[i], list[j]));
+            {
+                for (int listIndex = 0; listIndex < list.Count; listIndex++)
+                {
+                    for (int pairIndex = listIndex + 1; pairIndex < list.Count; pairIndex++)
+                    {
+                        if (_path.CanConnect(board, list[listIndex], list[pairIndex], MaxTurns))
+                        {
+                            result.Add(new Move(list[listIndex], list[pairIndex]));
+                        }
+                    }
+                }
+            }
+
             return result;
         }
 

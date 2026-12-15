@@ -21,7 +21,12 @@ namespace Onet.EditorTools
         const string Data = Root + "/Data";
         const string Atlases = Root + "/Atlases";
 
-        struct Def { public string folder, id, display; public Color panel, line; public Color sel; }
+        struct Def
+        {
+            public string folder, id, display;
+            public Color panel, line;
+            public Color sel;
+        }
 
         static readonly Def[] Defs =
         {
@@ -39,30 +44,43 @@ namespace Onet.EditorTools
             var tileBg = Load<Sprite>(Themes + "/Common/tile_bg.png");
             var frame = Load<Sprite>(Themes + "/Common/tile_frame.png");
             var star = Load<Sprite>(Themes + "/Common/path_star.png");
-            if (tileBg == null || frame == null || star == null) { Debug.LogError("Theme chrome sprites did not import"); return; }
+            if (tileBg == null || frame == null || star == null)
+            {
+                Debug.LogError("Theme chrome sprites did not import");
+                return;
+            }
 
             var db = Load<LevelDatabase>(Data + "/LevelDatabase.asset");
             var built = new TileTheme[Defs.Length];
-            for (int d = 0; d < Defs.Length; d++)
+            for (int defIndex = 0; defIndex < Defs.Length; defIndex++)
             {
-                var def = Defs[d];
+                var def = Defs[defIndex];
                 string folder = $"{Themes}/{def.folder}";
                 var icons = AssetDatabase.FindAssets("t:Sprite", new[] { folder })
                     .Select(AssetDatabase.GUIDToAssetPath)
-                    .Where(p => !p.EndsWith("/bg.png"))
-                    .OrderBy(p => p, System.StringComparer.Ordinal)
-                    .Select(Load<Sprite>).Where(s => s != null).ToArray();
+                    .Where(path => !path.EndsWith("/bg.png"))
+                    .OrderBy(path => path, System.StringComparer.Ordinal)
+                    .Select(Load<Sprite>).Where(sprite => sprite != null).ToArray();
 
                 string assetPath = $"{Data}/Theme_{def.folder}.asset";
                 var theme = Load<TileTheme>(assetPath);
-                if (theme == null) { theme = ScriptableObject.CreateInstance<TileTheme>(); AssetDatabase.CreateAsset(theme, assetPath); }
-                theme.themeId = def.id; theme.displayName = def.display;
+                if (theme == null)
+                {
+                    theme = ScriptableObject.CreateInstance<TileTheme>();
+                    AssetDatabase.CreateAsset(theme, assetPath);
+                }
+                theme.themeId = def.id;
+                theme.displayName = def.display;
                 theme.icons = icons;
-                theme.tileBackground = tileBg; theme.selectedFrame = frame; theme.pathStarSprite = star;
+                theme.tileBackground = tileBg;
+                theme.selectedFrame = frame;
+                theme.pathStarSprite = star;
                 theme.background = Load<Sprite>(folder + "/bg.png");
-                theme.boardPanelColor = def.panel; theme.lineColor = def.line; theme.selectedTint = def.sel;
+                theme.boardPanelColor = def.panel;
+                theme.lineColor = def.line;
+                theme.selectedTint = def.sel;
                 EditorUtility.SetDirty(theme);
-                built[d] = theme;
+                built[defIndex] = theme;
 
                 MakeAtlas($"{Atlases}/Atlas_{def.folder}.spriteatlasv2", icons);
                 Debug.Log($"Theme {def.display}: {icons.Length} icons");
@@ -74,10 +92,13 @@ namespace Onet.EditorTools
             if (db != null)
             {
                 var use = cute != null ? cute : built;
-                for (int c = 0; c < db.chapters.Count && c < use.Length; c++)
+                for (int index = 0; index < db.chapters.Count && index < use.Length; index++)
                 {
-                    db.chapters[c].theme = use[c];
-                    if (cute != null) db.chapters[c].title = use[c].displayName;
+                    db.chapters[index].theme = use[index];
+                    if (cute != null)
+                    {
+                        db.chapters[index].title = use[index].displayName;
+                    }
                 }
                 EditorUtility.SetDirty(db);
             }
@@ -90,7 +111,7 @@ namespace Onet.EditorTools
         const string Cute = Root + "/Art/Cute";
 
         static Sprite[] LoadSprites(string folder) => AssetDatabase.FindAssets("t:Sprite", new[] { folder })
-            .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, System.StringComparer.Ordinal).Select(Load<Sprite>).Where(s => s != null).ToArray();
+            .Select(AssetDatabase.GUIDToAssetPath).OrderBy(path => path, System.StringComparer.Ordinal).Select(Load<Sprite>).Where(sprite => sprite != null).ToArray();
 
         /// <summary>
         /// Rebuilds only the three Cute chapter themes (icons, happy faces, collections, atlases) after icons are added
@@ -123,16 +144,24 @@ namespace Onet.EditorTools
                                                                     "raccoon", "tiger", "sheep", "owl", "deer", "giraffe" }),
             };
             var result = new IconCategory[groups.Length];
-            for (int g = 0; g < groups.Length; g++)
+            for (int groupIndex = 0; groupIndex < groups.Length; groupIndex++)
             {
                 var idx = new System.Collections.Generic.List<int>();
-                for (int i = 0; i < icons.Length; i++)
+                for (int iconIndex = 0; iconIndex < icons.Length; iconIndex++)
                 {
-                    string n = icons[i].name; int us = n.IndexOf('_');
-                    if (us >= 0) n = n.Substring(us + 1);
-                    if (System.Array.IndexOf(groups[g].members, n) >= 0) idx.Add(i);
+                    string iconName = icons[iconIndex].name;
+                    int us = iconName.IndexOf('_');
+                    if (us >= 0)
+                    {
+                        iconName = iconName.Substring(us + 1);
+                    }
+
+                    if (System.Array.IndexOf(groups[groupIndex].members, iconName) >= 0)
+                    {
+                        idx.Add(iconIndex);
+                    }
                 }
-                result[g] = new IconCategory { name = groups[g].name, dot = groups[g].dot, indices = idx.ToArray() };
+                result[groupIndex] = new IconCategory { name = groups[groupIndex].name, dot = groups[groupIndex].dot, indices = idx.ToArray() };
             }
             return result;
         }
@@ -143,7 +172,11 @@ namespace Onet.EditorTools
             var happy = LoadSprites(Cute + "/Happy");
             var tiles = new { def = Load<Sprite>(Cute + "/Tiles/tile_default.png"), sel = Load<Sprite>(Cute + "/Tiles/tile_selected.png"), hint = Load<Sprite>(Cute + "/Tiles/tile_hint.png") };
             var star = Load<Sprite>(Themes + "/Common/path_star.png");
-            if (icons.Length == 0 || tiles.def == null) { Debug.LogWarning("Cute pack not imported; keeping legacy themes"); return null; }
+            if (icons.Length == 0 || tiles.def == null)
+            {
+                Debug.LogWarning("Cute pack not imported; keeping legacy themes");
+                return null;
+            }
 
             var skins = new[]
             {
@@ -152,20 +185,31 @@ namespace Onet.EditorTools
                 (name: "Dream",  bg: "bg_dream.png",  panel: new Color(0.42f, 0.40f, 0.66f, 0.78f), line: new Color(1f, 0.86f, 0.45f)),
             };
             var result = new TileTheme[skins.Length];
-            for (int i = 0; i < skins.Length; i++)
+            for (int skinIndex = 0; skinIndex < skins.Length; skinIndex++)
             {
-                string path = $"{Data}/Theme_Cute{skins[i].name}.asset";
-                var t = Load<TileTheme>(path);
-                if (t == null) { t = ScriptableObject.CreateInstance<TileTheme>(); AssetDatabase.CreateAsset(t, path); }
-                t.themeId = "cute_" + skins[i].name.ToLowerInvariant(); t.displayName = "Cute " + skins[i].name;
-                t.icons = icons; t.happyIcons = happy;
-                t.categories = BuildCategories(icons);
-                t.tileTints = TileTints;
-                t.tileBackground = tiles.def; t.tileSelected = tiles.sel; t.tileHint = tiles.hint; t.selectedFrame = null; t.pathStarSprite = star;
-                t.background = Load<Sprite>(Cute + "/Backdrops/" + skins[i].bg);
-                t.boardPanelColor = skins[i].panel; t.lineColor = skins[i].line;
-                EditorUtility.SetDirty(t);
-                result[i] = t;
+                string path = $"{Data}/Theme_Cute{skins[skinIndex].name}.asset";
+                var tileTheme = Load<TileTheme>(path);
+                if (tileTheme == null)
+                {
+                    tileTheme = ScriptableObject.CreateInstance<TileTheme>();
+                    AssetDatabase.CreateAsset(tileTheme, path);
+                }
+                tileTheme.themeId = "cute_" + skins[skinIndex].name.ToLowerInvariant();
+                tileTheme.displayName = "Cute " + skins[skinIndex].name;
+                tileTheme.icons = icons;
+                tileTheme.happyIcons = happy;
+                tileTheme.categories = BuildCategories(icons);
+                tileTheme.tileTints = TileTints;
+                tileTheme.tileBackground = tiles.def;
+                tileTheme.tileSelected = tiles.sel;
+                tileTheme.tileHint = tiles.hint;
+                tileTheme.selectedFrame = null;
+                tileTheme.pathStarSprite = star;
+                tileTheme.background = Load<Sprite>(Cute + "/Backdrops/" + skins[skinIndex].bg);
+                tileTheme.boardPanelColor = skins[skinIndex].panel;
+                tileTheme.lineColor = skins[skinIndex].line;
+                EditorUtility.SetDirty(tileTheme);
+                result[skinIndex] = tileTheme;
             }
 
             MakeAtlas($"{Atlases}/Atlas_CuteIcons.spriteatlasv2", icons);
@@ -175,12 +219,12 @@ namespace Onet.EditorTools
             var config = Load<GameConfig>(Data + "/GameConfig.asset");
             if (config != null)
             {
-                for (int b = 0; b < config.boosters.Count; b++)
+                for (int boosterIndex = 0; boosterIndex < config.boosters.Count; boosterIndex++)
                 {
-                    var def = config.boosters[b];
+                    var def = config.boosters[boosterIndex];
                     string file = def.type == BoosterType.Hint ? "hint" : def.type == BoosterType.Shuffle ? "shuffle" : def.type == BoosterType.AutoMatch ? "remove" : "time";
                     def.icon = Load<Sprite>($"{Cute}/Powerups/{file}.png");
-                    config.boosters[b] = def;
+                    config.boosters[boosterIndex] = def;
                 }
                 EditorUtility.SetDirty(config);
             }

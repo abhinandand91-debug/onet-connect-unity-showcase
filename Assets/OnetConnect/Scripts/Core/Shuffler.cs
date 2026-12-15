@@ -13,19 +13,35 @@ namespace Onet.Core
         public static bool Shuffle(BoardModel board, Random rng, MoveFinder finder, int maxAttempts = 50)
         {
             var cells = new List<Cell>(board.AllTiles());
-            if (cells.Count < 2) return false;
+            if (cells.Count < 2)
+            {
+                return false;
+            }
+
             var values = new int[cells.Count];
-            for (int i = 0; i < cells.Count; i++) values[i] = board.Get(cells[i]);
+            for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++)
+            {
+                values[cellIndex] = board.Get(cells[cellIndex]);
+            }
 
             for (int attempt = 0; attempt < maxAttempts; attempt++)
             {
-                for (int i = values.Length - 1; i > 0; i--)
+                for (int index = values.Length - 1; index > 0; index--)
                 {
-                    int j = rng.Next(i + 1);
-                    int tmp = values[i]; values[i] = values[j]; values[j] = tmp;
+                    int swapIndex = rng.Next(index + 1);
+                    int tmp = values[index];
+                    values[index] = values[swapIndex];
+                    values[swapIndex] = tmp;
                 }
-                for (int i = 0; i < cells.Count; i++) board.Set(cells[i], values[i]);
-                if (finder.HasAnyMove(board)) return true;
+                for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++)
+                {
+                    board.Set(cells[cellIndex], values[cellIndex]);
+                }
+
+                if (finder.HasAnyMove(board))
+                {
+                    return true;
+                }
             }
 
             // Fallback: force a guaranteed move by placing a pair on two cells
@@ -36,22 +52,33 @@ namespace Onet.Core
         static bool ForcePair(BoardModel board, List<Cell> cells, MoveFinder finder)
         {
             // Pick any pair of tile cells which would connect if they held the same type.
-            for (int i = 0; i < cells.Count; i++)
-            for (int j = i + 1; j < cells.Count; j++)
+            for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++)
             {
-                int vi = board.Get(cells[i]), vj = board.Get(cells[j]);
-                // find a cell k (≠ i,j) holding vi to swap with cell j
-                for (int k = 0; k < cells.Count; k++)
+                for (int pairIndex = cellIndex + 1; pairIndex < cells.Count; pairIndex++)
                 {
-                    if (k == i || k == j || board.Get(cells[k]) != vi) continue;
-                    board.Set(cells[j], vi);
-                    board.Set(cells[k], vj);
-                    if (finder.PathFinder.CanConnect(board, cells[i], cells[j], finder.MaxTurns)) return true;
-                    board.Set(cells[j], vj);
-                    board.Set(cells[k], vi);
-                    break;
+                    int vi = board.Get(cells[cellIndex]), vj = board.Get(cells[pairIndex]);
+                    // find a cell k (≠ i,j) holding vi to swap with cell j
+                    for (int candidateIndex = 0; candidateIndex < cells.Count; candidateIndex++)
+                    {
+                        if (candidateIndex == cellIndex || candidateIndex == pairIndex || board.Get(cells[candidateIndex]) != vi)
+                        {
+                            continue;
+                        }
+
+                        board.Set(cells[pairIndex], vi);
+                        board.Set(cells[candidateIndex], vj);
+                        if (finder.PathFinder.CanConnect(board, cells[cellIndex], cells[pairIndex], finder.MaxTurns))
+                        {
+                            return true;
+                        }
+
+                        board.Set(cells[pairIndex], vj);
+                        board.Set(cells[candidateIndex], vi);
+                        break;
+                    }
                 }
             }
+
             return false;
         }
     }

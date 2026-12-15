@@ -56,30 +56,48 @@ namespace Onet.Data
             public GravityMode mode;
         }
 
-        public int WidthAt(int level)  => Mathf.Clamp(Mathf.RoundToInt(width.Evaluate(level)), 2, maxWidth);
+        public int WidthAt(int level) => Mathf.Clamp(Mathf.RoundToInt(width.Evaluate(level)), 2, maxWidth);
         public int HeightAt(int level) => Mathf.Clamp(Mathf.RoundToInt(height.Evaluate(level)), 2, maxHeight);
-        public int TypesAt(int level)  => Mathf.Max(2, Mathf.RoundToInt(tileTypes.Evaluate(level)));
+        public int TypesAt(int level) => Mathf.Max(2, Mathf.RoundToInt(tileTypes.Evaluate(level)));
 
         public bool IsBreather(int level) => breatherEvery > 0 && level % breatherEvery == 0;
 
         /// <summary>Newest unlocked twist is introduced first; later levels mix older ones.</summary>
         public GravityMode GravityAt(int level, System.Random rng)
         {
-            if (IsBreather(level)) return GravityMode.None;
+            if (IsBreather(level))
+            {
+                return GravityMode.None;
+            }
+
             var unlocked = new List<GravityMode> { GravityMode.None };
             GravityUnlock? newest = null;
-            foreach (var g in gravityUnlocks)
-                if (level >= g.fromLevel) { unlocked.Add(g.mode); newest = g; }
+            foreach (var gravityUnlock in gravityUnlocks)
+            {
+                if (level >= gravityUnlock.fromLevel)
+                {
+                    unlocked.Add(gravityUnlock.mode);
+                    newest = gravityUnlock;
+                }
+            }
             // Introduction window: the 3 levels right after an unlock showcase it
-            if (newest.HasValue && level - newest.Value.fromLevel < 3) return newest.Value.mode;
+            if (newest.HasValue && level - newest.Value.fromLevel < 3)
+            {
+                return newest.Value.mode;
+            }
+
             return unlocked[rng.Next(unlocked.Count)];
         }
 
         public float TimeFor(int level, int pairs)
         {
-            float t = pairs * secondsPerPair.Evaluate(level);
-            if (IsBreather(level)) t *= 1.25f;
-            return Mathf.Max(minTime, Mathf.Round(t / 5f) * 5f);
+            float seconds = pairs * secondsPerPair.Evaluate(level);
+            if (IsBreather(level))
+            {
+                seconds *= 1.25f;
+            }
+
+            return Mathf.Max(minTime, Mathf.Round(seconds / 5f) * 5f);
         }
     }
 }

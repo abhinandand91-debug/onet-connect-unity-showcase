@@ -62,9 +62,16 @@ namespace Onet.Data
         [Tooltip("Minimum real seconds between ad breaks.")]
         public float interstitialMinGap = 180f;
 
-        public BoosterDef Get(BoosterType t)
+        public BoosterDef Get(BoosterType boosterType)
         {
-            foreach (var b in boosters) if (b.type == t) return b;
+            foreach (var booster in boosters)
+            {
+                if (booster.type == boosterType)
+                {
+                    return booster;
+                }
+            }
+
             return default;
         }
     }

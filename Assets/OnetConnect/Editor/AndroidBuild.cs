@@ -55,8 +55,15 @@ namespace Onet.EditorTools
             }
 
             ApplySettings();
-            if (!string.IsNullOrEmpty(versionName)) PlayerSettings.bundleVersion = versionName;
-            if (versionCode > 0) PlayerSettings.Android.bundleVersionCode = versionCode;
+            if (!string.IsNullOrEmpty(versionName))
+            {
+                PlayerSettings.bundleVersion = versionName;
+            }
+
+            if (versionCode > 0)
+            {
+                PlayerSettings.Android.bundleVersionCode = versionCode;
+            }
 
             bool hadCustom = PlayerSettings.Android.useCustomKeystore;
             string hadName = PlayerSettings.Android.keystoreName, hadAlias = PlayerSettings.Android.keyaliasName;
@@ -93,7 +100,10 @@ namespace Onet.EditorTools
                 EditorUserBuildSettings.buildAppBundle = false;
                 return Build($"{OutputDir}/OnetConnect-debug.apk", BuildOptions.None);
             }
-            finally { PlayerSettings.Android.useCustomKeystore = hadCustom; }
+            finally
+            {
+                PlayerSettings.Android.useCustomKeystore = hadCustom;
+            }
         }
 
         /// <summary>Android player settings. Saved to ProjectSettings so the Editor's Android target matches the builds.</summary>
@@ -117,7 +127,11 @@ namespace Onet.EditorTools
             var bg = AssetDatabase.LoadAssetAtPath<Texture2D>($"{IconDir}/icon_adaptive_background.png");
             var fg = AssetDatabase.LoadAssetAtPath<Texture2D>($"{IconDir}/icon_adaptive_foreground.png");
             var legacy = AssetDatabase.LoadAssetAtPath<Texture2D>($"{IconDir}/icon_legacy.png");
-            if (bg == null || fg == null || legacy == null) { Debug.LogError("[Android] app icon textures missing; run ArtSource/app_icon.py"); return; }
+            if (bg == null || fg == null || legacy == null)
+            {
+                Debug.LogError("[Android] app icon textures missing; run ArtSource/app_icon.py");
+                return;
+            }
 
             var target = NamedBuildTarget.Android;
             // Kinds come from the Android module (UnityEditor.Android); look them up by name so this script compiles without it
@@ -126,8 +140,14 @@ namespace Onet.EditorTools
                 var icons = PlayerSettings.GetPlatformIcons(target, kind);
                 foreach (var icon in icons)
                 {
-                    if (kind.ToString() == "Adaptive") icon.SetTextures(bg, fg);
-                    else icon.SetTexture(legacy);
+                    if (kind.ToString() == "Adaptive")
+                    {
+                        icon.SetTextures(bg, fg);
+                    }
+                    else
+                    {
+                        icon.SetTexture(legacy);
+                    }
                 }
                 PlayerSettings.SetPlatformIcons(target, kind, icons);
             }
@@ -137,7 +157,7 @@ namespace Onet.EditorTools
         static bool Build(string file, BuildOptions options)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            var scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes, locationPathName = file, target = BuildTarget.Android, options = options,
@@ -155,8 +175,8 @@ namespace Onet.EditorTools
         static string Arg(string name)
         {
             var args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, name);
-            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+            int index = Array.IndexOf(args, name);
+            return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
         }
     }
 }

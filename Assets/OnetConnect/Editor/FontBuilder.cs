@@ -28,19 +28,43 @@ namespace Onet.EditorTools
 
         static void Make(string ttf, string output)
         {
-            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(output) != null) return;
+            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(output) != null)
+            {
+                return;
+            }
+
             var font = AssetDatabase.LoadAssetAtPath<Font>(ttf);
-            if (font == null) { Debug.LogError("Font not imported: " + ttf); return; }
+            if (font == null)
+            {
+                Debug.LogError("Font not imported: " + ttf);
+                return;
+            }
 
             var fa = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
             fa.name = System.IO.Path.GetFileNameWithoutExtension(output);
             AssetDatabase.CreateAsset(fa, output);
-            if (fa.material != null) { fa.material.name = fa.name + " Material"; AssetDatabase.AddObjectToAsset(fa.material, fa); }
-            foreach (var tex in fa.atlasTextures) { tex.name = fa.name + " Atlas"; AssetDatabase.AddObjectToAsset(tex, fa); }
+            if (fa.material != null)
+            {
+                fa.material.name = fa.name + " Material";
+                AssetDatabase.AddObjectToAsset(fa.material, fa);
+            }
+            foreach (var tex in fa.atlasTextures)
+            {
+                tex.name = fa.name + " Atlas";
+                AssetDatabase.AddObjectToAsset(tex, fa);
+            }
             fa.TryAddCharacters(Chars, out string missing);
-            if (!string.IsNullOrEmpty(missing)) Debug.LogWarning($"{fa.name}: no glyph for \"{missing}\"");
+            if (!string.IsNullOrEmpty(missing))
+            {
+                Debug.LogWarning($"{fa.name}: no glyph for \"{missing}\"");
+            }
+
             EditorUtility.SetDirty(fa);
-            if (fa.material != null) EditorUtility.SetDirty(fa.material);
+            if (fa.material != null)
+            {
+                EditorUtility.SetDirty(fa.material);
+            }
+
             Debug.Log("Font asset built: " + output);
         }
     }

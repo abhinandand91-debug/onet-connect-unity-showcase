@@ -43,8 +43,10 @@ namespace Onet.Runtime.Platform
 #else
         static int YtP_InPlayables() => 0;
         static int YtP_IsAudioEnabled() => 1;
-        static void YtP_Init(EventCallback callback) { }
-        static void YtP_GameReady() { }
+        static void YtP_Init(EventCallback callback)
+        { }
+        static void YtP_GameReady()
+        { }
         static void YtP_LoadData(int request) => OnEvent(KindReply, request, 0, IntPtr.Zero);
         static void YtP_SaveData(int request, string json) => OnEvent(KindReply, request, 0, IntPtr.Zero);
         static void YtP_RequestRewardedAd(int request, string rewardId) => OnEvent(KindReply, request, 0, IntPtr.Zero);
@@ -67,7 +69,11 @@ namespace Onet.Runtime.Platform
         /// <summary>The game accepts input. Sent once; later calls are ignored.</summary>
         public static void GameReady()
         {
-            if (_gameReady) return;
+            if (_gameReady)
+            {
+                return;
+            }
+
             _gameReady = true;
             YtP_GameReady();
         }
@@ -104,21 +110,34 @@ namespace Onet.Runtime.Platform
             {
                 switch (kind)
                 {
-                    case KindPause: Paused?.Invoke(); break;
-                    case KindResume: Resumed?.Invoke(); break;
+                    case KindPause:
+                        Paused?.Invoke();
+                        break;
+                    case KindResume:
+                        Resumed?.Invoke();
+                        break;
                     case KindAudio:
                         AudioEnabled = ok == 1;
                         AudioEnabledChanged?.Invoke(AudioEnabled);
                         break;
-                    case KindEscape: EscapePressed?.Invoke(); break;
+                    case KindEscape:
+                        EscapePressed?.Invoke();
+                        break;
                     case KindReply:
-                        if (!Pending.TryGetValue(request, out var done)) return;
+                        if (!Pending.TryGetValue(request, out var done))
+                        {
+                            return;
+                        }
+
                         Pending.Remove(request);
                         done?.Invoke(ok == 1, text == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(text));
                         break;
                 }
             }
-            catch (Exception e) { Debug.LogException(e); }   // never let an exception unwind into the JS caller
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }   // never let an exception unwind into the JS caller
         }
     }
 }

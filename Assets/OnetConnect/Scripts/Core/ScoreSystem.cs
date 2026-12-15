@@ -23,7 +23,13 @@ namespace Onet.Core
 
         public event Action<int, int> ScoreChanged; // score, combo
 
-        public void Reset() { Score = 0; Combo = 0; BestCombo = 0; _lastMatchTime = -999f; }
+        public void Reset()
+        {
+            Score = 0;
+            Combo = 0;
+            BestCombo = 0;
+            _lastMatchTime = -999f;
+        }
 
         /// <param name="turns">Corner count of the connecting path (0..2).</param>
         public int RegisterMatch(float time, int turns)
@@ -50,9 +56,17 @@ namespace Onet.Core
 
         public int StarsFor(float timeLeft, float timeLimit)
         {
-            float f = StarBarFill(timeLeft, timeLimit);
-            if (f >= ThreeStarTimeFraction) return 3;
-            if (f >= TwoStarTimeFraction) return 2;
+            float fill = StarBarFill(timeLeft, timeLimit);
+            if (fill >= ThreeStarTimeFraction)
+            {
+                return 3;
+            }
+
+            if (fill >= TwoStarTimeFraction)
+            {
+                return 2;
+            }
+
             return 1;
         }
     }

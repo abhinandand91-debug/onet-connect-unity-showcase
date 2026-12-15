@@ -13,7 +13,9 @@ namespace Onet.Tests
 {
     public class TutorialTests
     {
-        GameController _game; BoardView _board; TutorialController _tut;
+        GameController _game;
+        BoardView _board;
+        TutorialController _tut;
 
         IEnumerator Boot()
         {
@@ -29,13 +31,32 @@ namespace Onet.Tests
 
         IEnumerator Playing(float timeout = 10f)
         {
-            float t = 0;
-            while (_game.State != GameState.Playing && t < timeout) { t += Time.unscaledDeltaTime; yield return null; }
+            float elapsed = 0;
+            while (_game.State != GameState.Playing && elapsed < timeout)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
             Assert.AreEqual(GameState.Playing, _game.State);
-            for (int i = 0; i < 5; i++) yield return null;
+            for (int index = 0; index < 5; index++)
+            {
+                yield return null;
+            }
         }
 
-        IEnumerator Settle() { yield return null; while (_game.State == GameState.Resolving) yield return null; for (int i = 0; i < 4; i++) yield return null; }
+        IEnumerator Settle()
+        {
+            yield return null;
+            while (_game.State == GameState.Resolving)
+            {
+                yield return null;
+            }
+
+            for (int index = 0; index < 4; index++)
+            {
+                yield return null;
+            }
+        }
 
         [UnityTest]
         public IEnumerator Level1_HandGuidesBothTapsOfTwoMatches_ThenStops()

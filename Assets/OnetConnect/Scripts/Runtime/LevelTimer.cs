@@ -14,29 +14,14 @@ namespace Onet.Runtime
         public event Action<float, float> Tick;   // timeLeft, timeLimit
         public event Action Expired;
 
-        public void Begin(float limit)
-        {
-            TimeLimit = limit;
-            TimeLeft = limit;
-            Running = true;
-            Tick?.Invoke(TimeLeft, TimeLimit);
-        }
-
-        public void Pause() => Running = false;
-        public void Resume() { if (TimeLeft > 0) Running = true; }
-        public void Stop() => Running = false;
-
-        /// <summary>Adds time; the bar may exceed the original limit visually capped at 1.</summary>
-        public void AddTime(float seconds)
-        {
-            TimeLeft += seconds;
-            if (TimeLeft > TimeLimit) TimeLimit = TimeLeft;
-            Tick?.Invoke(TimeLeft, TimeLimit);
-        }
-
+        //--------- Unity Methods ------
         void Update()
         {
-            if (!Running) return;
+            if (!Running)
+            {
+                return;
+            }
+
             TimeLeft -= Time.deltaTime;
             if (TimeLeft <= 0f)
             {
@@ -49,10 +34,41 @@ namespace Onet.Runtime
             Tick?.Invoke(TimeLeft, TimeLimit);
         }
 
+        //--------- Unity Methods ------
+        public void Begin(float limit)
+        {
+            TimeLimit = limit;
+            TimeLeft = limit;
+            Running = true;
+            Tick?.Invoke(TimeLeft, TimeLimit);
+        }
+
+        public void Pause() => Running = false;
+        public void Resume()
+        {
+            if (TimeLeft > 0)
+            {
+                Running = true;
+            }
+        }
+        public void Stop() => Running = false;
+
+        /// <summary>Adds time; the bar may exceed the original limit visually capped at 1.</summary>
+        public void AddTime(float seconds)
+        {
+            TimeLeft += seconds;
+            if (TimeLeft > TimeLimit)
+            {
+                TimeLimit = TimeLeft;
+            }
+
+            Tick?.Invoke(TimeLeft, TimeLimit);
+        }
+
         public static string Format(float seconds)
         {
-            int s = Mathf.CeilToInt(seconds);
-            return $"{s / 60:00}:{s % 60:00}";
+            int totalSeconds = Mathf.CeilToInt(seconds);
+            return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
         }
     }
 }

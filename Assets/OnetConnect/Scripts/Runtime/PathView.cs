@@ -20,6 +20,7 @@ namespace Onet.Runtime
         readonly List<SpriteRenderer> _stars = new List<SpriteRenderer>();
         Coroutine _routine;
 
+        //--------- Unity Methods ------
         void Awake()
         {
             _line = GetComponent<LineRenderer>();
@@ -29,38 +30,58 @@ namespace Onet.Runtime
             _line.numCornerVertices = 4;
         }
 
+        //--------- Unity Methods ------
         public void Show(IList<Vector3> points, float cellSize, Color color, Sprite starSprite, float duration)
         {
-            if (_routine != null) StopCoroutine(_routine);
+            if (_routine != null)
+            {
+                StopCoroutine(_routine);
+            }
+
             _routine = StartCoroutine(ShowRoutine(points, cellSize, color, starSprite, duration));
         }
 
         IEnumerator ShowRoutine(IList<Vector3> points, float cellSize, Color color, Sprite starSprite, float duration)
         {
             _line.positionCount = points.Count;
-            for (int i = 0; i < points.Count; i++) _line.SetPosition(i, points[i]);
+            for (int pointIndex = 0; pointIndex < points.Count; pointIndex++)
+            {
+                _line.SetPosition(pointIndex, points[pointIndex]);
+            }
+
             _line.startWidth = _line.endWidth = lineWidth * cellSize;
             _line.startColor = _line.endColor = color;
 
             // Stars at corners and evenly spaced along each segment
             int used = 0;
             float spacing = starSpacing * cellSize;
-            for (int i = 0; i < points.Count - 1; i++)
+            for (int index = 0; index < points.Count - 1; index++)
             {
-                Vector3 a = points[i], b = points[i + 1];
-                float len = Vector3.Distance(a, b);
-                int n = Mathf.Max(1, Mathf.FloorToInt(len / spacing));
-                for (int k = (i == 0 ? 1 : 0); k < n; k++) PlaceStar(ref used, Vector3.Lerp(a, b, (float)k / n), cellSize, starSprite);
+                Vector3 firstPoint = points[index], secondPoint = points[index + 1];
+                float len = Vector3.Distance(firstPoint, secondPoint);
+                int count = Mathf.Max(1, Mathf.FloorToInt(len / spacing));
+                for (int starIndex = (index == 0 ? 1 : 0); starIndex < count; starIndex++)
+                {
+                    PlaceStar(ref used, Vector3.Lerp(firstPoint, secondPoint, (float)starIndex / count), cellSize, starSprite);
+                }
             }
-            for (int i = used; i < _stars.Count; i++) _stars[i].gameObject.SetActive(false);
+            for (int starIndex = used; starIndex < _stars.Count; starIndex++)
+            {
+                _stars[starIndex].gameObject.SetActive(false);
+            }
 
             // Fade out
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float elapsed = 0; elapsed < duration; elapsed += Time.deltaTime)
             {
-                float alpha = t < duration * 0.6f ? 1f : 1f - (t - duration * 0.6f) / (duration * 0.4f);
-                var c = color; c.a = alpha;
-                _line.startColor = _line.endColor = c;
-                for (int i = 0; i < used; i++) _stars[i].color = new Color(1, 1, 1, alpha);
+                float alpha = elapsed < duration * 0.6f ? 1f : 1f - (elapsed - duration * 0.6f) / (duration * 0.4f);
+                var fadedColor = color;
+                fadedColor.a = alpha;
+                _line.startColor = _line.endColor = fadedColor;
+                for (int index = 0; index < used; index++)
+                {
+                    _stars[index].color = new Color(1, 1, 1, alpha);
+                }
+
                 yield return null;
             }
             Hide();
@@ -68,20 +89,35 @@ namespace Onet.Runtime
 
         void PlaceStar(ref int used, Vector3 pos, float cellSize, Sprite sprite)
         {
-            if (starPrefab == null) return;
-            if (used >= _stars.Count) _stars.Add(Instantiate(starPrefab, transform));
-            var s = _stars[used++];
-            if (sprite != null) s.sprite = sprite;
-            s.sortingOrder = sortingOrder + 1;
-            s.transform.position = pos;
-            s.transform.localScale = Vector3.one * cellSize * 0.45f;
-            s.gameObject.SetActive(true);
+            if (starPrefab == null)
+            {
+                return;
+            }
+
+            if (used >= _stars.Count)
+            {
+                _stars.Add(Instantiate(starPrefab, transform));
+            }
+
+            var star = _stars[used++];
+            if (sprite != null)
+            {
+                star.sprite = sprite;
+            }
+
+            star.sortingOrder = sortingOrder + 1;
+            star.transform.position = pos;
+            star.transform.localScale = Vector3.one * cellSize * 0.45f;
+            star.gameObject.SetActive(true);
         }
 
         public void Hide()
         {
             _line.positionCount = 0;
-            foreach (var s in _stars) s.gameObject.SetActive(false);
+            foreach (var star in _stars)
+            {
+                star.gameObject.SetActive(false);
+            }
         }
     }
 }

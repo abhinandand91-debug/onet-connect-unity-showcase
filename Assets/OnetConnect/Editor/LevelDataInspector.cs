@@ -12,13 +12,16 @@ namespace Onet.EditorTools
         public override void OnInspectorGUI()
         {
             var level = (LevelData)target;
-            if (GUILayout.Button("Open in Level Editor", GUILayout.Height(26))) LevelEditorWindow.Open(level);
+            if (GUILayout.Button("Open in Level Editor", GUILayout.Height(26)))
+            {
+                LevelEditorWindow.Open(level);
+            }
 
-            var m = level.metrics;
-            EditorGUILayout.HelpBox(m.verified
-                ? $"Verified ✔  Difficulty {m.difficultyScore} ({DifficultyModel.Label(m.difficultyScore)})  •  {level.SlotCount / 2} pairs  •  {level.gravity}"
+            var levelMetrics = level.metrics;
+            EditorGUILayout.HelpBox(levelMetrics.verified
+                ? $"Verified ✔  Difficulty {levelMetrics.difficultyScore} ({DifficultyModel.Label(levelMetrics.difficultyScore)})  •  {level.SlotCount / 2} pairs  •  {level.gravity}"
                 : "Not validated – open the Level Editor and press Validate.",
-                m.verified ? MessageType.Info : MessageType.Warning);
+                levelMetrics.verified ? MessageType.Info : MessageType.Warning);
 
             DrawThumb(level);
             EditorGUILayout.Space();
@@ -27,17 +30,23 @@ namespace Onet.EditorTools
 
         static void DrawThumb(LevelData level)
         {
-            if (level.layout == null || level.layout.Length != level.width * level.height) return;
-            const float c = 10f;
-            Rect r = GUILayoutUtility.GetRect(level.width * c, level.height * c, GUILayout.ExpandWidth(false));
-            for (int y = 0; y < level.height; y++)
-                for (int x = 0; x < level.width; x++)
+            if (level.layout == null || level.layout.Length != level.width * level.height)
+            {
+                return;
+            }
+
+            const float thumbScale = 10f;
+            Rect rect = GUILayoutUtility.GetRect(level.width * thumbScale, level.height * thumbScale, GUILayout.ExpandWidth(false));
+            for (int row = 0; row < level.height; row++)
+            {
+                for (int column = 0; column < level.width; column++)
                 {
-                    var lc = level.layout[y * level.width + x];
+                    var lc = level.layout[row * level.width + column];
                     Color col = lc == LayoutCell.Slot ? new Color(0.9f, 0.88f, 0.8f)
                               : lc == LayoutCell.Blocked ? new Color(0.35f, 0.33f, 0.3f) : new Color(0, 0, 0, 0.1f);
-                    EditorGUI.DrawRect(new Rect(r.x + x * c, r.y + y * c, c - 1, c - 1), col);
+                    EditorGUI.DrawRect(new Rect(rect.x + column * thumbScale, rect.y + row * thumbScale, thumbScale - 1, thumbScale - 1), col);
                 }
+            }
         }
     }
 }

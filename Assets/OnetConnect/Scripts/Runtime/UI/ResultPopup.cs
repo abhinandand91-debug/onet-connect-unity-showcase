@@ -40,26 +40,38 @@ namespace Onet.Runtime.UI
         static float _lastAdBreak;              // realtime of the last ad break; 0 = session start (YouTube already ran a pre-roll)
         bool _waitingForAd;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetSession() { _rewardedFailures = 0; _lastAdBreak = 0f; }
-
-        [Header("Pause")]
-        [SerializeField] GameObject pausePanel;
-        [SerializeField] Button resumeButton, pauseRetryButton;
-
+        //--------- Unity Methods ------
         void Awake()
         {
             // Leaving a result card is a natural break between levels: the only place ad breaks are offered.
             nextButton.onClick.AddListener(() => AfterAdBreak(game.NextLevel));
             winRetryButton.onClick.AddListener(() => AfterAdBreak(game.Retry));
             loseRetryButton.onClick.AddListener(() => AfterAdBreak(game.Retry));
-            continueCoinsButton.onClick.AddListener(() => { if (game.TryContinue(false)) HideAll(); });
+            continueCoinsButton.onClick.AddListener(() =>
+            {
+                if (game.TryContinue(false))
+                {
+                    HideAll();
+                }
+            });
             continueAdButton.onClick.AddListener(OnContinueAd);
-            resumeButton.onClick.AddListener(() => { HideAll(); game.Resume(); });
-            pauseRetryButton.onClick.AddListener(() => { HideAll(); game.Retry(); });
+            resumeButton.onClick.AddListener(() =>
+            {
+                HideAll();
+                game.Resume();
+            });
+            pauseRetryButton.onClick.AddListener(() =>
+            {
+                HideAll();
+                game.Retry();
+            });
             var subtitle = losePanel.transform.GetChild(0).Find("Sub");
             _loseSubtitle = subtitle != null ? subtitle.GetComponent<TMP_Text>() : null;
-            if (_loseSubtitle != null) _continuePrompt = _loseSubtitle.text;
+            if (_loseSubtitle != null)
+            {
+                _continuePrompt = _loseSubtitle.text;
+            }
+
             HideAll();
         }
 
@@ -70,6 +82,24 @@ namespace Onet.Runtime.UI
             Playables.EscapePressed += OnEscape;
         }
 
+        void Update()
+        {
+            // Pause panel follows game state (pause can come from HUD button or app focus loss)
+            bool paused = game.State == GameState.Paused;
+            if (pausePanel.activeSelf != paused)
+            {
+                pausePanel.SetActive(paused);
+            }
+#if ENABLE_INPUT_SYSTEM
+            // Editor, desktop and Android back. In the web build Esc arrives through Playables.EscapePressed instead.
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                OnEscape();
+            }
+#endif
+        }
+
         void OnDisable()
         {
             game.LevelWon -= ShowWin;
@@ -77,26 +107,50 @@ namespace Onet.Runtime.UI
             Playables.EscapePressed -= OnEscape;
         }
 
-        void Update()
+        //--------- Unity Methods ------
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSession()
         {
-            // Pause panel follows game state (pause can come from HUD button or app focus loss)
-            bool paused = game.State == GameState.Paused;
-            if (pausePanel.activeSelf != paused) pausePanel.SetActive(paused);
-#if ENABLE_INPUT_SYSTEM
-            // Editor, desktop and Android back. In the web build Esc arrives through Playables.EscapePressed instead.
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) OnEscape();
-#endif
+            _rewardedFailures = 0;
+            _lastAdBreak = 0f;
         }
+
+        [Header("Pause")]
+        [SerializeField] GameObject pausePanel;
+        [SerializeField] Button resumeButton, pauseRetryButton;
 
         /// <summary>Esc closes whichever card is up the way its main button would, or pauses a running level.</summary>
         void OnEscape()
         {
-            if (_waitingForAd) return;
-            if (pausePanel.activeSelf) { HideAll(); game.Resume(); return; }
-            if (winPanel.activeSelf) { if (nextButton.gameObject.activeSelf) nextButton.onClick.Invoke(); return; }
-            if (losePanel.activeSelf) { loseRetryButton.onClick.Invoke(); return; }
-            if (game.State == GameState.Playing) game.Pause();
+            if (_waitingForAd)
+            {
+                return;
+            }
+
+            if (pausePanel.activeSelf)
+            {
+                HideAll();
+                game.Resume();
+                return;
+            }
+            if (winPanel.activeSelf)
+            {
+                if (nextButton.gameObject.activeSelf)
+                {
+                    nextButton.onClick.Invoke();
+                }
+
+                return;
+            }
+            if (losePanel.activeSelf)
+            {
+                loseRetryButton.onClick.Invoke();
+                return;
+            }
+            if (game.State == GameState.Playing)
+            {
+                game.Pause();
+            }
         }
 
         Coroutine _anim;
@@ -105,9 +159,18 @@ namespace Onet.Runtime.UI
         {
             HideAll();
             winPanel.SetActive(true);
-            for (int i = 0; i < stars.Length; i++) { stars[i].sprite = starOff; stars[i].transform.localScale = Vector3.one; }
-            winScore.text = "0"; winCoins.text = "+0";
-            if (confetti != null) confetti.Play();
+            for (int starIndex = 0; starIndex < stars.Length; starIndex++)
+            {
+                stars[starIndex].sprite = starOff;
+                stars[starIndex].transform.localScale = Vector3.one;
+            }
+            winScore.text = "0";
+            winCoins.text = "+0";
+            if (confetti != null)
+            {
+                confetti.Play();
+            }
+
             Restart(WinRoutine(starCount, score, coins));
         }
 
@@ -121,23 +184,31 @@ namespace Onet.Runtime.UI
             continueCoinsButton.gameObject.SetActive(canContinue);
             continueAdButton.gameObject.SetActive(canContinue && game.Config.rewardedAdContinue && Playables.InPlayables
                                                   && _rewardedFailures < MaxRewardedFailures);
-            if (_loseSubtitle != null) _loseSubtitle.text = canContinue ? _continuePrompt : "Out of time! Give it another go?";
+            if (_loseSubtitle != null)
+            {
+                _loseSubtitle.text = canContinue ? _continuePrompt : "Out of time! Give it another go?";
+            }
+
             continueAdButton.interactable = true;
             Restart(PopIn(losePanel.transform.GetChild(0)));
         }
 
         void Restart(IEnumerator routine)
         {
-            if (_anim != null) StopCoroutine(_anim);
+            if (_anim != null)
+            {
+                StopCoroutine(_anim);
+            }
+
             _anim = StartCoroutine(routine);
         }
 
         IEnumerator PopIn(Transform card)
         {
-            for (float t = 0; t < 0.35f; t += Time.unscaledDeltaTime)
+            for (float elapsed = 0; elapsed < 0.35f; elapsed += Time.unscaledDeltaTime)
             {
-                float k = t / 0.35f;
-                card.localScale = Vector3.one * (k < 0.7f ? Mathf.Lerp(0.6f, 1.08f, k / 0.7f) : Mathf.Lerp(1.08f, 1f, (k - 0.7f) / 0.3f));
+                float progress = elapsed / 0.35f;
+                card.localScale = Vector3.one * (progress < 0.7f ? Mathf.Lerp(0.6f, 1.08f, progress / 0.7f) : Mathf.Lerp(1.08f, 1f, (progress - 0.7f) / 0.3f));
                 yield return null;
             }
             card.localScale = Vector3.one;
@@ -147,38 +218,55 @@ namespace Onet.Runtime.UI
         {
             var card = winPanel.transform.GetChild(0);
             var buttons = new[] { nextButton, winRetryButton };
-            foreach (var b in buttons) b.gameObject.SetActive(false);
+            foreach (var button in buttons)
+            {
+                button.gameObject.SetActive(false);
+            }
+
             yield return PopIn(card);
 
-            for (int i = 0; i < stars.Length; i++)
+            for (int starIndex = 0; starIndex < stars.Length; starIndex++)
             {
                 yield return new WaitForSecondsRealtime(0.22f);
-                bool lit = i < starCount;
-                if (lit) { stars[i].sprite = starOn; if (sfx != null) sfx.Play(Sfx.Match, 1f + 0.18f * i); }
-                else if (sfx != null) sfx.Play(Sfx.Select, 0.7f);
-                for (float t = 0; t < 0.3f; t += Time.unscaledDeltaTime)
+                bool lit = starIndex < starCount;
+                if (lit)
                 {
-                    float k = t / 0.3f;
-                    stars[i].transform.localScale = Vector3.one * (lit ? 1f + 0.45f * Mathf.Sin(k * Mathf.PI) : 1f - 0.12f * Mathf.Sin(k * Mathf.PI));
-                    stars[i].transform.localRotation = Quaternion.Euler(0, 0, lit ? 12f * Mathf.Sin(k * Mathf.PI * 2f) : 0f);
+                    stars[starIndex].sprite = starOn;
+                    if (sfx != null)
+                    {
+                        sfx.Play(Sfx.Match, 1f + 0.18f * starIndex);
+                    }
+                }
+                else if (sfx != null)
+                {
+                    sfx.Play(Sfx.Select, 0.7f);
+                }
+
+                for (float elapsed = 0; elapsed < 0.3f; elapsed += Time.unscaledDeltaTime)
+                {
+                    float progress = elapsed / 0.3f;
+                    stars[starIndex].transform.localScale = Vector3.one * (lit ? 1f + 0.45f * Mathf.Sin(progress * Mathf.PI) : 1f - 0.12f * Mathf.Sin(progress * Mathf.PI));
+                    stars[starIndex].transform.localRotation = Quaternion.Euler(0, 0, lit ? 12f * Mathf.Sin(progress * Mathf.PI * 2f) : 0f);
                     yield return null;
                 }
-                stars[i].transform.localScale = Vector3.one; stars[i].transform.localRotation = Quaternion.identity;
+                stars[starIndex].transform.localScale = Vector3.one;
+                stars[starIndex].transform.localRotation = Quaternion.identity;
             }
 
-            for (float t = 0; t < 0.8f; t += Time.unscaledDeltaTime)
+            for (float elapsed = 0; elapsed < 0.8f; elapsed += Time.unscaledDeltaTime)
             {
-                float k = 1f - Mathf.Pow(1f - t / 0.8f, 3f);
-                winScore.text = Mathf.RoundToInt(score * k).ToString("N0");
-                winCoins.text = "+" + Mathf.RoundToInt(coins * k);
+                float eased = 1f - Mathf.Pow(1f - elapsed / 0.8f, 3f);
+                winScore.text = Mathf.RoundToInt(score * eased).ToString("N0");
+                winCoins.text = "+" + Mathf.RoundToInt(coins * eased);
                 yield return null;
             }
-            winScore.text = score.ToString("N0"); winCoins.text = "+" + coins;
+            winScore.text = score.ToString("N0");
+            winCoins.text = "+" + coins;
 
-            foreach (var b in buttons)
+            foreach (var button in buttons)
             {
-                b.gameObject.SetActive(true);
-                var rt = (RectTransform)b.transform;
+                button.gameObject.SetActive(true);
+                var rt = (RectTransform)button.transform;
                 StartCoroutine(PopIn(rt));
                 yield return new WaitForSecondsRealtime(0.08f);
             }
@@ -190,7 +278,11 @@ namespace Onet.Runtime.UI
             continueAdButton.interactable = false;
             Playables.RequestRewardedAd(ContinueRewardId, (shown, granted) =>
             {
-                if (this == null || !losePanel.activeSelf) return;
+                if (this == null || !losePanel.activeSelf)
+                {
+                    return;
+                }
+
                 if (!shown)
                 {
                     // No ad for this player right now: drop the offer here; coin Continue and Retry still work.
@@ -199,7 +291,11 @@ namespace Onet.Runtime.UI
                     return;
                 }
                 _rewardedFailures = 0;
-                if (granted && game.TryContinue(true)) { HideAll(); return; }
+                if (granted && game.TryContinue(true))
+                {
+                    HideAll();
+                    return;
+                }
                 continueAdButton.interactable = true;   // closed early: no reward, but they may try again
             });
         }
@@ -215,8 +311,16 @@ namespace Onet.Runtime.UI
         void AfterAdBreak(System.Action next)
         {
             HideAll();
-            if (_waitingForAd) return;
-            if (!AdBreakDue()) { next(); return; }
+            if (_waitingForAd)
+            {
+                return;
+            }
+
+            if (!AdBreakDue())
+            {
+                next();
+                return;
+            }
             _lastAdBreak = Time.realtimeSinceStartup;
             _waitingForAd = true;
             // YouTube pauses and resumes the game around the ad itself (onPause / onResume); we only wait for it to end.
@@ -228,13 +332,21 @@ namespace Onet.Runtime.UI
         // 0.1 s, so time spent with the main loop halted for the ad itself does not use up the allowance.
         IEnumerator AdBreakFallback(System.Action next)
         {
-            for (float t = 0f; t < AdBreakTimeout && _waitingForAd; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null;
+            for (float elapsed = 0f; elapsed < AdBreakTimeout && _waitingForAd; elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.1f))
+            {
+                yield return null;
+            }
+
             FinishAdBreak(next);
         }
 
         void FinishAdBreak(System.Action next)
         {
-            if (!_waitingForAd || this == null) return;
+            if (!_waitingForAd || this == null)
+            {
+                return;
+            }
+
             _waitingForAd = false;
             next();
         }

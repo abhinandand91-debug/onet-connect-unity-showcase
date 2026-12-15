@@ -33,7 +33,11 @@ namespace Onet.Core
         {
             var res = new GenerationResult();
             string err = spec.Validate();
-            if (err != null) { res.Error = err; return res; }
+            if (err != null)
+            {
+                res.Error = err;
+                return res;
+            }
 
             var finder = new MoveFinder { MaxTurns = spec.MaxTurns };
             var solver = new Solver();
@@ -44,16 +48,20 @@ namespace Onet.Core
                 var rng = new Random(seed);
                 BoardModel board = CreateShape(spec);
                 List<int> pool = BuildTilePool(spec, board, rng, out string poolErr);
-                if (poolErr != null) { res.Error = poolErr; return res; }
+                if (poolErr != null)
+                {
+                    res.Error = poolErr;
+                    return res;
+                }
 
                 RandomDeal(board, pool, rng);
                 bool ok = finder.HasAnyMove(board);
                 res.Verified = false;
                 if (ok && spec.RequireSolvable)
                 {
-                    var s = solver.Solve(board, spec.Gravity, spec.MaxTurns, solverBudget);
-                    ok = s.Solved;
-                    res.Verified = s.Solved;
+                    var solveResult = solver.Solve(board, spec.Gravity, spec.MaxTurns, solverBudget);
+                    ok = solveResult.Solved;
+                    res.Verified = solveResult.Solved;
                 }
 
                 res.Attempts = attempt + 1;
@@ -70,17 +78,27 @@ namespace Onet.Core
 
         static BoardModel CreateShape(LevelSpec spec)
         {
-            var b = new BoardModel(spec.Width, spec.Height);
-            for (int y = 0; y < spec.Height; y++)
-                for (int x = 0; x < spec.Width; x++)
+            var boardModel = new BoardModel(spec.Width, spec.Height);
+            for (int row = 0; row < spec.Height; row++)
+            {
+                for (int column = 0; column < spec.Width; column++)
                 {
-                    var c = spec.At(x, y);
-                    if (c == LayoutCell.Blocked) b.Set(x, y, BoardModel.Blocked);
-                    b.SetSlot(x, y, c == LayoutCell.Slot);
-                    int f = spec.FixedAt(x, y);
-                    if (c == LayoutCell.Slot && f > 0) b.Set(x, y, f);
+                    var layoutCell = spec.At(column, row);
+                    if (layoutCell == LayoutCell.Blocked)
+                    {
+                        boardModel.Set(column, row, BoardModel.Blocked);
+                    }
+
+                    boardModel.SetSlot(column, row, layoutCell == LayoutCell.Slot);
+                    int fixedType = spec.FixedAt(column, row);
+                    if (layoutCell == LayoutCell.Slot && fixedType > 0)
+                    {
+                        boardModel.Set(column, row, fixedType);
+                    }
                 }
-            return b;
+            }
+
+            return boardModel;
         }
 
         /// <summary>Builds the list of tile types for the empty slots (pairs), balancing pinned tiles.</summary>
@@ -90,14 +108,27 @@ namespace Onet.Core
             var pool = new List<int>();
             var fixedCount = new Dictionary<int, int>();
             int freeSlots = 0;
-            foreach (var c in board.AllSlots())
+            foreach (var cell in board.AllSlots())
             {
-                int v = board.Get(c);
-                if (v > 0) fixedCount[v] = fixedCount.TryGetValue(v, out int n) ? n + 1 : 1;
-                else freeSlots++;
+                int tileType = board.Get(cell);
+                if (tileType > 0)
+                {
+                    fixedCount[tileType] = fixedCount.TryGetValue(tileType, out int existingCount) ? existingCount + 1 : 1;
+                }
+                else
+                {
+                    freeSlots++;
+                }
             }
             // Partner for odd pinned counts
-            foreach (var kv in fixedCount) if (kv.Value % 2 == 1) pool.Add(kv.Key);
+            foreach (var kv in fixedCount)
+            {
+                if (kv.Value % 2 == 1)
+                {
+                    pool.Add(kv.Key);
+                }
+            }
+
             if (pool.Count > freeSlots || (freeSlots - pool.Count) % 2 != 0)
             {
                 error = "Pinned tiles cannot be paired with remaining free slots";
@@ -107,12 +138,17 @@ namespace Onet.Core
             int pairs = (freeSlots - pool.Count) / 2;
             // Distribute pairs across types as evenly as possible, random type order
             var types = new List<int>();
-            for (int t = 1; t <= spec.TileTypes; t++) types.Add(t);
-            ShuffleList(types, rng);
-            for (int p = 0; p < pairs; p++)
+            for (int index = 1; index <= spec.TileTypes; index++)
             {
-                int t = types[p % types.Count];
-                pool.Add(t); pool.Add(t);
+                types.Add(index);
+            }
+
+            ShuffleList(types, rng);
+            for (int pairIndex = 0; pairIndex < pairs; pairIndex++)
+            {
+                int pairType = types[pairIndex % types.Count];
+                pool.Add(pairType);
+                pool.Add(pairType);
             }
             return pool;
         }
@@ -120,17 +156,29 @@ namespace Onet.Core
         static void RandomDeal(BoardModel board, List<int> pool, Random rng)
         {
             var free = new List<Cell>();
-            foreach (var c in board.AllSlots()) if (board.Get(c) == BoardModel.Empty) free.Add(c);
+            foreach (var cell in board.AllSlots())
+            {
+                if (board.Get(cell) == BoardModel.Empty)
+                {
+                    free.Add(cell);
+                }
+            }
+
             ShuffleList(pool, rng);
-            for (int i = 0; i < free.Count && i < pool.Count; i++) board.Set(free[i], pool[i]);
+            for (int index = 0; index < free.Count && index < pool.Count; index++)
+            {
+                board.Set(free[index], pool[index]);
+            }
         }
 
         static void ShuffleList<T>(List<T> list, Random rng)
         {
-            for (int i = list.Count - 1; i > 0; i--)
+            for (int index = list.Count - 1; index > 0; index--)
             {
-                int j = rng.Next(i + 1);
-                T tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+                int swapIndex = rng.Next(index + 1);
+                T tmp = list[index];
+                list[index] = list[swapIndex];
+                list[swapIndex] = tmp;
             }
         }
     }

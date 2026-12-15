@@ -47,9 +47,21 @@ namespace Onet.Runtime
             _tint = theme != null ? theme.GetTint(type) : Color.white;
             _selected = _hinting = false;
             icon.sprite = _iconSprite;
-            if (_bgSprite != null) background.sprite = _bgSprite;
-            if (shadow != null) shadow.sprite = background.sprite;
-            if (theme != null && theme.selectedFrame != null) frame.sprite = theme.selectedFrame;
+            if (_bgSprite != null)
+            {
+                background.sprite = _bgSprite;
+            }
+
+            if (shadow != null)
+            {
+                shadow.sprite = background.sprite;
+            }
+
+            if (theme != null && theme.selectedFrame != null)
+            {
+                frame.sprite = theme.selectedFrame;
+            }
+
             _baseScale = Vector3.one * cellSize;
             transform.localScale = _baseScale;
             icon.transform.localScale = Vector3.one * iconScale;
@@ -85,29 +97,47 @@ namespace Onet.Runtime
                 frame.color = tint;
                 background.color = on ? tint : _bgColor;
             }
-            var p = icon.transform.localPosition;
-            icon.transform.localPosition = new Vector3(p.x, iconRest + (on ? selectedLift : 0f), p.z);
-            if (UsesTileSprites && !_hinting) transform.localScale = _baseScale * (on ? 1.07f : 1f);
+            var position = icon.transform.localPosition;
+            icon.transform.localPosition = new Vector3(position.x, iconRest + (on ? selectedLift : 0f), position.z);
+            if (UsesTileSprites && !_hinting)
+            {
+                transform.localScale = _baseScale * (on ? 1.07f : 1f);
+            }
         }
 
         public void SetHint(bool on, Color tint)
         {
-            if (_anim != null) StopCoroutine(_anim);
+            if (_anim != null)
+            {
+                StopCoroutine(_anim);
+            }
+
             _hinting = on;
             ApplyLook();
-            if (on) _anim = StartCoroutine(Pulse(tint));
-            else { background.color = _bgColor; transform.localScale = _baseScale; }
+            if (on)
+            {
+                _anim = StartCoroutine(Pulse(tint));
+            }
+            else
+            {
+                background.color = _bgColor;
+                transform.localScale = _baseScale;
+            }
         }
 
         IEnumerator Pulse(Color tint)
         {
-            float t = 0;
+            float phase = 0;
             while (true)
             {
-                t += Time.deltaTime * 4f;
-                float k = (Mathf.Sin(t) + 1f) * 0.5f;
-                if (!UsesTileSprites) background.color = Color.Lerp(_bgColor, tint, k);
-                transform.localScale = _baseScale * (1f + 0.06f * k);
+                phase += Time.deltaTime * 4f;
+                float pulse = (Mathf.Sin(phase) + 1f) * 0.5f;
+                if (!UsesTileSprites)
+                {
+                    background.color = Color.Lerp(_bgColor, tint, pulse);
+                }
+
+                transform.localScale = _baseScale * (1f + 0.06f * pulse);
                 yield return null;
             }
         }
@@ -118,7 +148,11 @@ namespace Onet.Runtime
         /// </summary>
         public void Nope()
         {
-            if (_anim != null) StopCoroutine(_anim);
+            if (_anim != null)
+            {
+                StopCoroutine(_anim);
+            }
+
             _anim = StartCoroutine(NopeRoutine());
         }
 
@@ -126,13 +160,13 @@ namespace Onet.Runtime
         {
             const float duration = 0.5f, squashTime = 0.12f;
             var blush = new Color(1f, 0.62f, 0.66f);
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float elapsed = 0; elapsed < duration; elapsed += Time.deltaTime)
             {
-                float k = t / duration;
-                float squash = t < squashTime ? Mathf.Sin(t / squashTime * Mathf.PI) : 0f;
+                float progress = elapsed / duration;
+                float squash = elapsed < squashTime ? Mathf.Sin(elapsed / squashTime * Mathf.PI) : 0f;
                 transform.localScale = new Vector3(_baseScale.x * (1f + 0.10f * squash), _baseScale.y * (1f - 0.12f * squash), _baseScale.z);
-                transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 38f) * 13f * (1f - k));
-                icon.color = Color.Lerp(Color.white, blush, Mathf.Sin(k * Mathf.PI) * 0.75f);
+                transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(elapsed * 38f) * 13f * (1f - progress));
+                icon.color = Color.Lerp(Color.white, blush, Mathf.Sin(progress * Mathf.PI) * 0.75f);
                 yield return null;
             }
             transform.localScale = _baseScale;
@@ -145,10 +179,10 @@ namespace Onet.Runtime
         public IEnumerator PlayMatch(float duration)
         {
             SetSelected(true, Color.white);
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float elapsed = 0; elapsed < duration; elapsed += Time.deltaTime)
             {
-                float k = t / duration;
-                transform.localScale = _baseScale * (1f + 0.25f * Mathf.Sin(k * Mathf.PI)) * popCurve.Evaluate(k);
+                float progress = elapsed / duration;
+                transform.localScale = _baseScale * (1f + 0.25f * Mathf.Sin(progress * Mathf.PI)) * popCurve.Evaluate(progress);
                 yield return null;
             }
             gameObject.SetActive(false);
@@ -157,10 +191,10 @@ namespace Onet.Runtime
         public IEnumerator MoveTo(Vector3 target, float duration)
         {
             Vector3 start = transform.localPosition;
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float elapsed = 0; elapsed < duration; elapsed += Time.deltaTime)
             {
-                float k = 1f - Mathf.Pow(1f - t / duration, 3f); // ease-out cubic
-                transform.localPosition = Vector3.LerpUnclamped(start, target, k);
+                float eased = 1f - Mathf.Pow(1f - elapsed / duration, 3f); // ease-out cubic
+                transform.localPosition = Vector3.LerpUnclamped(start, target, eased);
                 yield return null;
             }
             transform.localPosition = target;

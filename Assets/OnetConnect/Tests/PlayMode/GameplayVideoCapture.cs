@@ -32,6 +32,7 @@ namespace Onet.Tests
             Texture2D _tex;
             readonly List<float> _audio = new List<float>();
 
+            //--------- Unity Methods ------
             void Start()
             {
                 _tex = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
@@ -57,6 +58,7 @@ namespace Onet.Tests
                 }
             }
 
+            //--------- Unity Methods ------
             public void Finish()
             {
                 AudioRenderer.Stop();
@@ -68,14 +70,26 @@ namespace Onet.Tests
 
             static void WriteWav(string path, List<float> samples, int channels, int rate)
             {
-                using (var w = new BinaryWriter(File.Create(path)))
+                using (var binaryWriter = new BinaryWriter(File.Create(path)))
                 {
                     int bytes = samples.Count * 2;
-                    w.Write("RIFF".ToCharArray()); w.Write(36 + bytes); w.Write("WAVE".ToCharArray());
-                    w.Write("fmt ".ToCharArray()); w.Write(16); w.Write((short)1); w.Write((short)channels);
-                    w.Write(rate); w.Write(rate * channels * 2); w.Write((short)(channels * 2)); w.Write((short)16);
-                    w.Write("data".ToCharArray()); w.Write(bytes);
-                    foreach (float s in samples) w.Write((short)(Mathf.Clamp(s, -1f, 1f) * short.MaxValue));
+                    binaryWriter.Write("RIFF".ToCharArray());
+                    binaryWriter.Write(36 + bytes);
+                    binaryWriter.Write("WAVE".ToCharArray());
+                    binaryWriter.Write("fmt ".ToCharArray());
+                    binaryWriter.Write(16);
+                    binaryWriter.Write((short)1);
+                    binaryWriter.Write((short)channels);
+                    binaryWriter.Write(rate);
+                    binaryWriter.Write(rate * channels * 2);
+                    binaryWriter.Write((short)(channels * 2));
+                    binaryWriter.Write((short)16);
+                    binaryWriter.Write("data".ToCharArray());
+                    binaryWriter.Write(bytes);
+                    foreach (float sample in samples)
+                    {
+                        binaryWriter.Write((short)(Mathf.Clamp(sample, -1f, 1f) * short.MaxValue));
+                    }
                 }
             }
         }
@@ -83,30 +97,48 @@ namespace Onet.Tests
         GameController _game;
         BoardView _board;
 
-        IEnumerator Wait(float seconds) { yield return new WaitForSeconds(seconds); }
+        IEnumerator Wait(float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+        }
 
         /// <summary>Jumps to <paramref name="level"/>, closing the win card the way its Next button would.</summary>
         void GoToLevel(int level)
         {
             var win = GameObject.Find("WinPanel");
-            if (win != null) win.SetActive(false);
+            if (win != null)
+            {
+                win.SetActive(false);
+            }
+
             _game.StartLevel(level);
         }
 
         IEnumerator UntilPlaying()
         {
-            while (_game.State != GameState.Playing) yield return null;
+            while (_game.State != GameState.Playing)
+            {
+                yield return null;
+            }
         }
 
         /// <summary>Taps a legal pair with human-ish pacing, then waits for the match (and any gravity) to settle.</summary>
         IEnumerator PlayPair(float pause = 0.35f)
         {
-            if (_game.State != GameState.Playing || !_game.TryFindMove(out Cell a, out Cell b)) yield break;
-            _board.SimulateTap(a);
+            if (_game.State != GameState.Playing || !_game.TryFindMove(out Cell firstCell, out Cell secondCell))
+            {
+                yield break;
+            }
+
+            _board.SimulateTap(firstCell);
             yield return Wait(0.28f);
-            _board.SimulateTap(b);
+            _board.SimulateTap(secondCell);
             yield return null;
-            while (_game.State == GameState.Resolving) yield return null;
+            while (_game.State == GameState.Resolving)
+            {
+                yield return null;
+            }
+
             yield return Wait(pause);
         }
 
@@ -116,7 +148,10 @@ namespace Onet.Tests
             string dir = System.Environment.GetEnvironmentVariable("ONET_VIDEO");
             Assume.That(dir, Is.Not.Null.And.Not.Empty);
             Directory.CreateDirectory(dir);
-            foreach (var old in Directory.GetFiles(dir, "f_*.jpg")) File.Delete(old);
+            foreach (var old in Directory.GetFiles(dir, "f_*.jpg"))
+            {
+                File.Delete(old);
+            }
 
             AppServices.Shutdown();
             PlayerPrefs.DeleteAll();
@@ -137,12 +172,18 @@ namespace Onet.Tests
 
             _game.StartLevel(1);
             var recorder = new GameObject("VideoRecorder").AddComponent<Recorder>();
-            recorder.dir = dir; recorder.cam = cam; recorder.target = rt;
+            recorder.dir = dir;
+            recorder.cam = cam;
+            recorder.target = rt;
 
             // 1. Level 1 with the tutorial hand, played to a win and the star card.
             yield return UntilPlaying();
             yield return Wait(0.4f);
-            for (int i = 0; i < 20 && _game.State == GameState.Playing; i++) yield return PlayPair(0.2f);
+            for (int index = 0; index < 20 && _game.State == GameState.Playing; index++)
+            {
+                yield return PlayPair(0.2f);
+            }
+
             yield return Wait(3.4f);
 
             // 2. Level 12: the Remove power-up unlocks, tiles fall after every match, and two power-ups get used.
@@ -156,15 +197,27 @@ namespace Onet.Tests
             yield return PlayPair();
             _game.UseBooster(BoosterType.AutoMatch);
             yield return null;
-            while (_game.State == GameState.Resolving) yield return null;
+            while (_game.State == GameState.Resolving)
+            {
+                yield return null;
+            }
+
             yield return Wait(0.5f);
-            for (int i = 0; i < 4; i++) yield return PlayPair(0.15f);   // quick streak for a combo
+            for (int index = 0; index < 4; index++)
+            {
+                yield return PlayPair(0.15f);
+                // quick streak for a combo
+            }
 
             // 3. Level 31: the sunset chapter and a different gravity twist.
             GoToLevel(31);
             yield return UntilPlaying();
             yield return Wait(0.6f);
-            for (int i = 0; i < 7; i++) yield return PlayPair(0.18f);
+            for (int index = 0; index < 7; index++)
+            {
+                yield return PlayPair(0.18f);
+            }
+
             yield return Wait(0.8f);
 
             recorder.Finish();

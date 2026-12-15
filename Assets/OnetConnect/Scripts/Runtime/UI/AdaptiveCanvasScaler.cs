@@ -16,14 +16,19 @@ namespace Onet.Runtime.UI
     {
         CanvasScaler _scaler;
 
+        //--------- Unity Methods ------
         void Awake()
         {
             _scaler = GetComponent<CanvasScaler>();
             Apply();
         }
 
-        void Update() => Apply();
+        void Update()
+        {
+            Apply();
+        }
 
+        //--------- Unity Methods ------
         void Apply()
         {
             var reference = _scaler.referenceResolution;

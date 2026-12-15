@@ -28,33 +28,68 @@ namespace Onet.Core
         public int Seed = 1;
         public bool RequireSolvable = true;
 
-        public LayoutCell At(int x, int y) => Layout[y * Width + x];
-        public int FixedAt(int x, int y) => FixedTypes == null || FixedTypes.Length == 0 ? 0 : FixedTypes[y * Width + x];
+        public LayoutCell At(int column, int row) => Layout[row * Width + column];
+        public int FixedAt(int column, int row) => FixedTypes == null || FixedTypes.Length == 0 ? 0 : FixedTypes[row * Width + column];
 
-        public static LevelSpec Rect(int w, int h, int types, GravityMode g = GravityMode.None, int seed = 1)
+        public static LevelSpec Rect(int width, int height, int types, GravityMode gravityMode = GravityMode.None, int seed = 1)
         {
-            var s = new LevelSpec { Width = w, Height = h, TileTypes = types, Gravity = g, Seed = seed, Layout = new LayoutCell[w * h] };
-            for (int i = 0; i < s.Layout.Length; i++) s.Layout[i] = LayoutCell.Slot;
-            return s;
+            var levelSpec = new LevelSpec { Width = width, Height = height, TileTypes = types, Gravity = gravityMode, Seed = seed, Layout = new LayoutCell[width * height] };
+            for (int layoutIndex = 0; layoutIndex < levelSpec.Layout.Length; layoutIndex++)
+            {
+                levelSpec.Layout[layoutIndex] = LayoutCell.Slot;
+            }
+
+            return levelSpec;
         }
 
         public int SlotCount()
         {
-            int n = 0;
-            foreach (var c in Layout) if (c == LayoutCell.Slot) n++;
-            return n;
+            int count = 0;
+            foreach (var layout in Layout)
+            {
+                if (layout == LayoutCell.Slot)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         /// <summary>Returns null when valid, otherwise a human-readable problem.</summary>
         public string Validate()
         {
-            if (Layout == null || Layout.Length != Width * Height) return "Layout size mismatch";
-            if (FixedTypes != null && FixedTypes.Length != 0 && FixedTypes.Length != Layout.Length) return "FixedTypes size mismatch";
+            if (Layout == null || Layout.Length != Width * Height)
+            {
+                return "Layout size mismatch";
+            }
+
+            if (FixedTypes != null && FixedTypes.Length != 0 && FixedTypes.Length != Layout.Length)
+            {
+                return "FixedTypes size mismatch";
+            }
+
             int slots = SlotCount();
-            if (slots == 0) return "No slots";
-            if (slots % 2 != 0) return $"Odd slot count ({slots}) – every tile needs a partner";
-            if (TileTypes < 1) return "TileTypes must be ≥ 1";
-            if (MaxTurns < 0 || MaxTurns > 4) return "MaxTurns must be 0..4";
+            if (slots == 0)
+            {
+                return "No slots";
+            }
+
+            if (slots % 2 != 0)
+            {
+                return $"Odd slot count ({slots}) – every tile needs a partner";
+            }
+
+            if (TileTypes < 1)
+            {
+                return "TileTypes must be ≥ 1";
+            }
+
+            if (MaxTurns < 0 || MaxTurns > 4)
+            {
+                return "MaxTurns must be 0..4";
+            }
+
             return null;
         }
     }

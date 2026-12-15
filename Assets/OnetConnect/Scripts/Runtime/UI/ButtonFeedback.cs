@@ -16,12 +16,20 @@ namespace Onet.Runtime.UI
         [SerializeField] float pressedScale = 0.92f;
         Vector3 _rest = Vector3.one;
 
-        void Awake() => _rest = transform.localScale;
-        void OnDisable() => transform.localScale = _rest;
+        //--------- Unity Methods ------
+        void Awake()
+        {
+            _rest = transform.localScale;
+        }
+        void OnDisable()
+        {
+            transform.localScale = _rest;
+        }
 
-        public void OnPointerDown(PointerEventData e) => transform.localScale = _rest * pressedScale;
-        public void OnPointerUp(PointerEventData e) => transform.localScale = _rest;
+        //--------- Unity Methods ------
+        public void OnPointerDown(PointerEventData eventData) => transform.localScale = _rest * pressedScale;
+        public void OnPointerUp(PointerEventData eventData) => transform.localScale = _rest;
 
-        public void OnPointerClick(PointerEventData e) => Clicked?.Invoke();
+        public void OnPointerClick(PointerEventData eventData) => Clicked?.Invoke();
     }
 }

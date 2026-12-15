@@ -31,39 +31,51 @@ namespace Onet.Core
 
         void Ensure(BoardModel board)
         {
-            int w = board.Width + 2, h = board.Height + 2;
-            if (_parent == null || w != _w || h != _h)
+            int width = board.Width + 2, height = board.Height + 2;
+            if (_parent == null || width != _w || height != _h)
             {
-                _w = w; _h = h;
-                _parent = new int[w * h];
-                _stamp = new int[w * h];
+                _w = width;
+                _h = height;
+                _parent = new int[width * height];
+                _stamp = new int[width * height];
                 _currentStamp = 0;
             }
             _currentStamp++;
-            if (_currentStamp == int.MaxValue) { System.Array.Clear(_stamp, 0, _stamp.Length); _currentStamp = 1; }
+            if (_currentStamp == int.MaxValue)
+            {
+                System.Array.Clear(_stamp, 0, _stamp.Length);
+                _currentStamp = 1;
+            }
         }
 
-        int Idx(int x, int y) => (y + 1) * _w + (x + 1);
-        Cell FromIdx(int i) => new Cell(i % _w - 1, i / _w - 1);
+        int Idx(int column, int row) => (row + 1) * _w + (column + 1);
+        Cell FromIdx(int index) => new Cell(index % _w - 1, index / _w - 1);
 
         /// <summary>Quick check without building the path.</summary>
-        public bool CanConnect(BoardModel board, Cell a, Cell b, int maxTurns = 2)
-            => FindPath(board, a, b, null, maxTurns);
+        public bool CanConnect(BoardModel board, Cell firstCell, Cell secondCell, int maxTurns = 2)
+            => FindPath(board, firstCell, secondCell, null, maxTurns);
 
         /// <summary>
         /// Finds a connecting path. If <paramref name="corners"/> is non-null it is
         /// filled with [A, corner1, (corner2), B] — ready for a LineRenderer.
         /// Tiles must be the same non-empty type and distinct cells.
         /// </summary>
-        public bool FindPath(BoardModel board, Cell a, Cell b, List<Cell> corners, int maxTurns = 2)
+        public bool FindPath(BoardModel board, Cell firstCell, Cell secondCell, List<Cell> corners, int maxTurns = 2)
         {
             corners?.Clear();
-            if (a == b) return false;
-            int type = board.Get(a);
-            if (type <= 0 || type != board.Get(b)) return false;
+            if (firstCell == secondCell)
+            {
+                return false;
+            }
+
+            int type = board.Get(firstCell);
+            if (type <= 0 || type != board.Get(secondCell))
+            {
+                return false;
+            }
 
             Ensure(board);
-            int start = Idx(a.X, a.Y), goal = Idx(b.X, b.Y);
+            int start = Idx(firstCell.Column, firstCell.Row), goal = Idx(secondCell.Column, secondCell.Row);
             Visit(start, -1);
             _frontier.Clear();
             _frontier.Add(start);
@@ -73,23 +85,40 @@ namespace Onet.Core
                 _next.Clear();
                 foreach (int origin in _frontier)
                 {
-                    Cell o = FromIdx(origin);
-                    for (int d = 0; d < 4; d++)
+                    Cell cell = FromIdx(origin);
+                    for (int index = 0; index < 4; index++)
                     {
-                        Cell dir = Cell.Directions[d];
-                        int x = o.X + dir.X, y = o.Y + dir.Y;
-                        while (board.InPaddedBounds(x, y))
+                        Cell dir = Cell.Directions[index];
+                        int column = cell.Column + dir.Column, row = cell.Row + dir.Row;
+                        while (board.InPaddedBounds(column, row))
                         {
-                            int i = Idx(x, y);
-                            if (i == goal)
+                            int cellIndex = Idx(column, row);
+                            if (cellIndex == goal)
                             {
-                                if (!Visited(i)) Visit(i, origin);
-                                if (corners != null) Build(goal, corners);
+                                if (!Visited(cellIndex))
+                                {
+                                    Visit(cellIndex, origin);
+                                }
+
+                                if (corners != null)
+                                {
+                                    Build(goal, corners);
+                                }
+
                                 return true;
                             }
-                            if (!board.IsWalkable(x, y)) break;
-                            if (!Visited(i)) { Visit(i, origin); _next.Add(i); }
-                            x += dir.X; y += dir.Y;
+                            if (!board.IsWalkable(column, row))
+                            {
+                                break;
+                            }
+
+                            if (!Visited(cellIndex))
+                            {
+                                Visit(cellIndex, origin);
+                                _next.Add(cellIndex);
+                            }
+                            column += dir.Column;
+                            row += dir.Row;
                         }
                     }
                 }
@@ -99,12 +128,20 @@ namespace Onet.Core
             return false;
         }
 
-        bool Visited(int i) => _stamp[i] == _currentStamp;
-        void Visit(int i, int parent) { _stamp[i] = _currentStamp; _parent[i] = parent; }
+        bool Visited(int index) => _stamp[index] == _currentStamp;
+        void Visit(int index, int parent)
+        {
+            _stamp[index] = _currentStamp;
+            _parent[index] = parent;
+        }
 
         void Build(int goal, List<Cell> corners)
         {
-            for (int i = goal; i != -1; i = _parent[i]) corners.Add(FromIdx(i));
+            for (int index = goal; index != -1; index = _parent[index])
+            {
+                corners.Add(FromIdx(index));
+            }
+
             corners.Reverse();
         }
     }

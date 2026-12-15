@@ -53,7 +53,19 @@ namespace Onet.Core
             {
                 result.Solution = path;
                 int sum = 0;
-                foreach (int b in _branchSamples) { sum += b; if (b < result.MinBranching) result.MinBranching = b; if (b == 1) result.ForcedSteps++; }
+                foreach (int branchSample in _branchSamples)
+                {
+                    sum += branchSample;
+                    if (branchSample < result.MinBranching)
+                    {
+                        result.MinBranching = branchSample;
+                    }
+
+                    if (branchSample == 1)
+                    {
+                        result.ForcedSteps++;
+                    }
+                }
                 result.AverageBranching = _branchSamples.Count > 0 ? (float)sum / _branchSamples.Count : 0f;
             }
             return result;
@@ -61,28 +73,50 @@ namespace Onet.Core
 
         bool Dfs(BoardModel board, List<Move> path)
         {
-            if (board.IsCleared) return true;
-            if (++_nodes > _budget) return false;
-            ulong h = board.StateHash();
-            if (_dead.Contains(h)) return false;
+            if (board.IsCleared)
+            {
+                return true;
+            }
+
+            if (++_nodes > _budget)
+            {
+                return false;
+            }
+
+            ulong height = board.StateHash();
+            if (_dead.Contains(height))
+            {
+                return false;
+            }
 
             var moves = _finder.FindAll(board, new List<Move>());
-            if (moves.Count == 0) { _dead.Add(h); return false; }
+            if (moves.Count == 0)
+            {
+                _dead.Add(height);
+                return false;
+            }
             Order(board, moves);
 
-            foreach (var m in moves)
+            foreach (var move in moves)
             {
                 var next = board.Clone();
-                next.RemovePair(m.A, m.B);
+                next.RemovePair(move.First, move.Second);
                 Gravity.Apply(next, _gravity, _gravityScratch);
-                path.Add(m);
+                path.Add(move);
                 _branchSamples.Add(moves.Count);
-                if (Dfs(next, path)) return true;
+                if (Dfs(next, path))
+                {
+                    return true;
+                }
+
                 path.RemoveAt(path.Count - 1);
                 _branchSamples.RemoveAt(_branchSamples.Count - 1);
-                if (_nodes > _budget) return false;
+                if (_nodes > _budget)
+                {
+                    return false;
+                }
             }
-            _dead.Add(h);
+            _dead.Add(height);
             return false;
         }
 
@@ -91,17 +125,21 @@ namespace Onet.Core
         void Order(BoardModel board, List<Move> moves)
         {
             _typeCounts.Clear();
-            foreach (var c in board.AllTiles())
+            foreach (var cell in board.AllTiles())
             {
-                int t = board.Get(c);
-                _typeCounts[t] = _typeCounts.TryGetValue(t, out int n) ? n + 1 : 1;
+                int tileType = board.Get(cell);
+                _typeCounts[tileType] = _typeCounts.TryGetValue(tileType, out int existingCount) ? existingCount + 1 : 1;
             }
-            moves.Sort((x, y) =>
+            moves.Sort((left, right) =>
             {
-                int cx = _typeCounts[board.Get(x.A)], cy = _typeCounts[board.Get(y.A)];
-                if (cx != cy) return cx.CompareTo(cy);
-                int dx = Math.Abs(x.A.X - x.B.X) + Math.Abs(x.A.Y - x.B.Y);
-                int dy = Math.Abs(y.A.X - y.B.X) + Math.Abs(y.A.Y - y.B.Y);
+                int cx = _typeCounts[board.Get(left.First)], cy = _typeCounts[board.Get(right.First)];
+                if (cx != cy)
+                {
+                    return cx.CompareTo(cy);
+                }
+
+                int dx = Math.Abs(left.First.Column - left.Second.Column) + Math.Abs(left.First.Row - left.Second.Row);
+                int dy = Math.Abs(right.First.Column - right.Second.Column) + Math.Abs(right.First.Row - right.Second.Row);
                 return dx.CompareTo(dy);
             });
         }

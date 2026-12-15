@@ -71,7 +71,11 @@ namespace Onet.Data
         /// </summary>
         public int CollectionForLevel(int levelNumber)
         {
-            if (CollectionCount == 0 || levelNumber <= TutorialLevels) return 0;
+            if (CollectionCount == 0 || levelNumber <= TutorialLevels)
+            {
+                return 0;
+            }
+
             return (levelNumber - TutorialLevels) % CollectionCount;
         }
 
@@ -79,37 +83,68 @@ namespace Onet.Data
 
         public void ApplyCollection(int collection)
         {
-            int n = IconCount;
-            _order = new int[n];
-            int k = 0;
-            var used = new bool[n];
+            int iconCount = IconCount;
+            _order = new int[iconCount];
+            int writeIndex = 0;
+            var used = new bool[iconCount];
             if (categories != null && collection >= 0 && collection < categories.Length && categories[collection].indices != null)
-                foreach (int i in categories[collection].indices)
-                    if (i >= 0 && i < n && !used[i]) { used[i] = true; _order[k++] = i; }
-            for (int i = 0; i < n; i++) if (!used[i]) _order[k++] = i;
+            {
+                foreach (int categoryIcon in categories[collection].indices)
+                {
+                    if (categoryIcon >= 0 && categoryIcon < iconCount && !used[categoryIcon])
+                    {
+                        used[categoryIcon] = true;
+                        _order[writeIndex++] = categoryIcon;
+                    }
+                }
+            }
+
+            for (int iconIndex = 0; iconIndex < iconCount; iconIndex++)
+            {
+                if (!used[iconIndex])
+                {
+                    _order[writeIndex++] = iconIndex;
+                }
+            }
         }
 
         int Map(int tileType)
         {
-            if (_order == null || _order.Length != IconCount) ApplyCollection(0);
+            if (_order == null || _order.Length != IconCount)
+            {
+                ApplyCollection(0);
+            }
+
             return _order[tileType - 1];
         }
 
         public Color GetTint(int tileType)
         {
-            if (tileTints == null || tileTints.Length == 0) return Color.white;
+            if (tileTints == null || tileTints.Length == 0)
+            {
+                return Color.white;
+            }
+
             return tileTints[(tileType - 1) % tileTints.Length];
         }
 
         public Sprite GetHappyIcon(int tileType)
         {
-            if (happyIcons == null || tileType <= 0 || tileType > IconCount || Map(tileType) >= happyIcons.Length) return null;
+            if (happyIcons == null || tileType <= 0 || tileType > IconCount || Map(tileType) >= happyIcons.Length)
+            {
+                return null;
+            }
+
             return happyIcons[Map(tileType)];
         }
 
         public Sprite GetIcon(int tileType)
         {
-            if (icons == null || tileType <= 0 || tileType > icons.Length) return null;
+            if (icons == null || tileType <= 0 || tileType > icons.Length)
+            {
+                return null;
+            }
+
             return icons[Map(tileType)];
         }
     }

@@ -16,7 +16,11 @@ namespace Onet.Core
     {
         public static float Score(int pairs, int tileTypes, float avgBranching, GravityMode gravity, float timeLimit)
         {
-            if (pairs <= 0) return 0f;
+            if (pairs <= 0)
+            {
+                return 0f;
+            }
+
             float size = Math.Min(3f, pairs / 60f * 3f);
             float scarcity = 2f * (1f - avgBranching / (avgBranching + 4f));
             float variety = 2f * Math.Min(1f, (float)tileTypes / pairs);
@@ -27,7 +31,7 @@ namespace Onet.Core
             return (float)Math.Round(Math.Min(10f, size + scarcity + variety + twist + time), 1);
         }
 
-        static float Clamp01(float v) => v < 0 ? 0 : v > 1 ? 1 : v;
+        static float Clamp01(float input) => input < 0 ? 0 : input > 1 ? 1 : input;
 
         public static string Label(float score) =>
             score < 3 ? "Easy" : score < 5 ? "Medium" : score < 7 ? "Hard" : "Super Hard";

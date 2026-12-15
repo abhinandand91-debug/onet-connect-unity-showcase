@@ -36,14 +36,14 @@ namespace Onet.Runtime.Tutorial
         float _t;
         Coroutine _loop, _captionRoutine;
 
-        public void ResetProgress() => game.Save.ResetTutorial();
-
-        bool Seen(string key) => game.Save.HasSeenTutorial(key);
-        void MarkSeen(string key) => game.Save.MarkTutorialSeen(key);
-
+        //--------- Unity Methods ------
         void Awake()
         {
-            if (cam == null) cam = Camera.main;
+            if (cam == null)
+            {
+                cam = Camera.main;
+            }
+
             hand.gameObject.SetActive(false);
             captionGroup.alpha = 0f;
         }
@@ -56,6 +56,20 @@ namespace Onet.Runtime.Tutorial
             game.BoosterUsed += OnBooster;
         }
 
+        void Update()
+        {
+            if (!hand.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            _t += Time.unscaledDeltaTime;
+            float tap = Mathf.Max(0f, Mathf.Sin(_t * 5f));          // quick press once per cycle
+            float size = Mathf.Min(board.CellSize * 1.25f, 1.9f) * (1f - 0.12f * tap);   // capped so a huge level-1 tile doesn't give a giant hand
+            hand.transform.localScale = Vector3.one * size;
+            hand.transform.position = HandTarget + new Vector3(0.04f, -0.06f - 0.05f * tap, 0f) * board.CellSize;
+        }
+
         void OnDisable()
         {
             game.LevelStarted -= OnLevelStarted;
@@ -64,71 +78,126 @@ namespace Onet.Runtime.Tutorial
             game.BoosterUsed -= OnBooster;
         }
 
+        //--------- Unity Methods ------
+        public void ResetProgress() => game.Save.ResetTutorial();
+
+        bool Seen(string key) => game.Save.HasSeenTutorial(key);
+        void MarkSeen(string key) => game.Save.MarkTutorialSeen(key);
+
         // ------------------------------------------------------------------ script selection
 
-        void OnLevelStarted(GameController g)
+        void OnLevelStarted(GameController gameController)
         {
-            if (_loop != null) StopCoroutine(_loop);
-            if (_captionRoutine != null) StopCoroutine(_captionRoutine);
+            if (_loop != null)
+            {
+                StopCoroutine(_loop);
+            }
+
+            if (_captionRoutine != null)
+            {
+                StopCoroutine(_captionRoutine);
+            }
+
             hand.gameObject.SetActive(false);
             captionGroup.alpha = 0f;
-            _mode = Mode.None; _matches = 0; _done = false; _dirty = true; _stepKey = null;
+            _mode = Mode.None;
+            _matches = 0;
+            _done = false;
+            _dirty = true;
+            _stepKey = null;
 
-            int lv = g.LevelNumber;
-            if (lv == 1 && !Seen("L1")) Begin("L1", Mode.Pairs, MoveStyle.Straight, 2, "Tap two matching tiles!");
-            else if (lv == 2 && !Seen("L2")) Begin("L2", Mode.Pairs, MoveStyle.Turning, 1, "Lines can bend up to 2 times!");
-            else if (lv == 3 && !Seen("L3")) Begin("L3", Mode.HintBooster, MoveStyle.Any, 0, "Stuck? Tap Find to spot a match!");
-            else if (g.Level != null && g.Level.gravity != GravityMode.None && !Seen("g_" + g.Level.gravity))
+            int lv = gameController.LevelNumber;
+            if (lv == 1 && !Seen("L1"))
             {
-                MarkSeen("g_" + g.Level.gravity);
-                _captionRoutine = StartCoroutine(Caption4(TwistText(g.Level.gravity), 4.5f));
+                Begin("L1", Mode.Pairs, MoveStyle.Straight, 2, "Tap two matching tiles!");
+            }
+            else if (lv == 2 && !Seen("L2"))
+            {
+                Begin("L2", Mode.Pairs, MoveStyle.Turning, 1, "Lines can bend up to 2 times!");
+            }
+            else if (lv == 3 && !Seen("L3"))
+            {
+                Begin("L3", Mode.HintBooster, MoveStyle.Any, 0, "Stuck? Tap Find to spot a match!");
+            }
+            else if (gameController.Level != null && gameController.Level.gravity != GravityMode.None && !Seen("g_" + gameController.Level.gravity))
+            {
+                MarkSeen("g_" + gameController.Level.gravity);
+                _captionRoutine = StartCoroutine(Caption4(TwistText(gameController.Level.gravity), 4.5f));
             }
         }
 
         void Begin(string key, Mode mode, MoveStyle style, int pairs, string caption)
         {
-            _stepKey = key; _mode = mode; _style = style; _pairsToGuide = pairs;
+            _stepKey = key;
+            _mode = mode;
+            _style = style;
+            _pairsToGuide = pairs;
             _captionRoutine = StartCoroutine(Caption4(caption, 60f));
             _loop = StartCoroutine(GuideLoop());
         }
 
-        static string TwistText(GravityMode m)
+        static string TwistText(GravityMode gravityMode)
         {
-            switch (m)
+            switch (gravityMode)
             {
-                case GravityMode.Down: return "New twist: tiles fall down after each match!";
-                case GravityMode.Up: return "New twist: tiles float up after each match!";
-                case GravityMode.Left: return "New twist: tiles slide left after each match!";
-                case GravityMode.Right: return "New twist: tiles slide right after each match!";
+                case GravityMode.Down:
+                    return "New twist: tiles fall down after each match!";
+                case GravityMode.Up:
+                    return "New twist: tiles float up after each match!";
+                case GravityMode.Left:
+                    return "New twist: tiles slide left after each match!";
+                case GravityMode.Right:
+                    return "New twist: tiles slide right after each match!";
                 case GravityMode.CollapseToCenterX:
-                case GravityMode.CollapseToCenterY: return "New twist: tiles squeeze toward the center!";
-                default: return "New twist: tiles split apart from the center!";
+                case GravityMode.CollapseToCenterY:
+                    return "New twist: tiles squeeze toward the center!";
+                default:
+                    return "New twist: tiles split apart from the center!";
             }
         }
 
         // ------------------------------------------------------------------ events
 
-        void OnTileSelected(Cell c) => _dirty = true;
+        void OnTileSelected(Cell cell) => _dirty = true;
 
-        void OnMatch(Vector3 a, Vector3 b, int combo, int turns)
+        void OnMatch(Vector3 firstVector, Vector3 secondVector, int combo, int turns)
         {
-            if (_mode != Mode.Pairs || _done) return;
-            _matches++; _dirty = true;
-            if (_matches >= _pairsToGuide) Finish("Nice! Now beat the clock!");
+            if (_mode != Mode.Pairs || _done)
+            {
+                return;
+            }
+
+            _matches++;
+            _dirty = true;
+            if (_matches >= _pairsToGuide)
+            {
+                Finish("Nice! Now beat the clock!");
+            }
         }
 
-        void OnBooster(BoosterType t)
+        void OnBooster(BoosterType boosterType)
         {
-            if (_mode == Mode.HintBooster && t == BoosterType.Hint) Finish("The glowing pair can be matched!");
+            if (_mode == Mode.HintBooster && boosterType == BoosterType.Hint)
+            {
+                Finish("The glowing pair can be matched!");
+            }
         }
 
         void Finish(string message)
         {
-            if (_done) return;
+            if (_done)
+            {
+                return;
+            }
+
             _done = true;
             MarkSeen(_stepKey);
             hand.gameObject.SetActive(false);
-            if (_captionRoutine != null) StopCoroutine(_captionRoutine);
+            if (_captionRoutine != null)
+            {
+                StopCoroutine(_captionRoutine);
+            }
+
             _captionRoutine = StartCoroutine(Caption4(message, 2.2f));
         }
 
@@ -139,7 +208,13 @@ namespace Onet.Runtime.Tutorial
             float hintShownFor = 0f;
             while (!_done)
             {
-                if (game.State != GameState.Playing) { hand.gameObject.SetActive(false); _dirty = true; yield return null; continue; }
+                if (game.State != GameState.Playing)
+                {
+                    hand.gameObject.SetActive(false);
+                    _dirty = true;
+                    yield return null;
+                    continue;
+                }
 
                 if (_mode == Mode.Pairs)
                 {
@@ -149,7 +224,11 @@ namespace Onet.Runtime.Tutorial
                         hand.gameObject.SetActive(true);
                         _dirty = false;
                     }
-                    else if (_dirty) { hand.gameObject.SetActive(false); _dirty = false; }
+                    else if (_dirty)
+                    {
+                        hand.gameObject.SetActive(false);
+                        _dirty = false;
+                    }
                 }
                 else if (_mode == Mode.HintBooster && hintButton != null)
                 {
@@ -158,20 +237,13 @@ namespace Onet.Runtime.Tutorial
                     HandTarget = new Vector3(HandTarget.x, HandTarget.y, 0f);
                     hand.gameObject.SetActive(true);
                     hintShownFor += Time.unscaledDeltaTime;
-                    if (hintShownFor > 14f) Finish("You can use Find any time!");
+                    if (hintShownFor > 14f)
+                    {
+                        Finish("You can use Find any time!");
+                    }
                 }
                 yield return null;
             }
-        }
-
-        void Update()
-        {
-            if (!hand.gameObject.activeSelf) return;
-            _t += Time.unscaledDeltaTime;
-            float tap = Mathf.Max(0f, Mathf.Sin(_t * 5f));          // quick press once per cycle
-            float size = Mathf.Min(board.CellSize * 1.25f, 1.9f) * (1f - 0.12f * tap);   // capped so a huge level-1 tile doesn't give a giant hand
-            hand.transform.localScale = Vector3.one * size;
-            hand.transform.position = HandTarget + new Vector3(0.04f, -0.06f - 0.05f * tap, 0f) * board.CellSize;
         }
 
         // ------------------------------------------------------------------ caption
@@ -179,10 +251,18 @@ namespace Onet.Runtime.Tutorial
         IEnumerator Caption4(string text, float hold)
         {
             captionLabel.text = text;
-            for (float t = 0; t < 0.25f; t += Time.unscaledDeltaTime) { captionGroup.alpha = t / 0.25f; yield return null; }
+            for (float elapsed = 0; elapsed < 0.25f; elapsed += Time.unscaledDeltaTime)
+            {
+                captionGroup.alpha = elapsed / 0.25f;
+                yield return null;
+            }
             captionGroup.alpha = 1f;
             yield return new WaitForSecondsRealtime(hold);
-            for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime) { captionGroup.alpha = 1f - t / 0.4f; yield return null; }
+            for (float elapsed = 0; elapsed < 0.4f; elapsed += Time.unscaledDeltaTime)
+            {
+                captionGroup.alpha = 1f - elapsed / 0.4f;
+                yield return null;
+            }
             captionGroup.alpha = 0f;
         }
     }

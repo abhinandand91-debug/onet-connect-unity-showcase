@@ -95,10 +95,17 @@ namespace Onet.EditorTools
         /// <summary>One soft round particle material shared by every effect.</summary>
         private static Material SharedMaterial()
         {
-            if (material != null) return material;
+            if (material != null)
+            {
+                return material;
+            }
+
             string path = $"{Folder}/Particle.mat";
             material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null) return material;
+            if (material != null)
+            {
+                return material;
+            }
 
             material = new Material(Shader.Find("Sprites/Default"));
             material.mainTexture = SoftDotTexture();
@@ -124,12 +131,23 @@ namespace Onet.EditorTools
 
         private static ParticleSystem.MinMaxGradient RandomColors(Color[] colors)
         {
-            if (colors == null || colors.Length == 0) return new ParticleSystem.MinMaxGradient(Color.white);
-            if (colors.Length == 1) return new ParticleSystem.MinMaxGradient(colors[0]);
+            if (colors == null || colors.Length == 0)
+            {
+                return new ParticleSystem.MinMaxGradient(Color.white);
+            }
+
+            if (colors.Length == 1)
+            {
+                return new ParticleSystem.MinMaxGradient(colors[0]);
+            }
 
             // "random colour" mode picks a point on this gradient for every particle
             var keys = new GradientColorKey[Mathf.Min(colors.Length, 8)];
-            for (int i = 0; i < keys.Length; i++) keys[i] = new GradientColorKey(colors[i], i / (float)(keys.Length - 1));
+            for (int keyIndex = 0; keyIndex < keys.Length; keyIndex++)
+            {
+                keys[keyIndex] = new GradientColorKey(colors[keyIndex], keyIndex / (float)(keys.Length - 1));
+            }
+
             var gradient = new Gradient { mode = GradientMode.Fixed };
             gradient.SetKeys(keys, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             return new ParticleSystem.MinMaxGradient(gradient) { mode = ParticleSystemGradientMode.RandomColor };

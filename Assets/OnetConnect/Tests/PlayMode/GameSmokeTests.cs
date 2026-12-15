@@ -19,38 +19,55 @@ namespace Onet.Tests
             yield return null; // let Start() run its own StartLevel before we take over
             var game = Object.FindFirstObjectByType<GameController>();
             var board = Object.FindFirstObjectByType<BoardView>();
-            Assert.NotNull(game); Assert.NotNull(board);
+            Assert.NotNull(game);
+            Assert.NotNull(board);
             done(game, board);
         }
 
-        static IEnumerator WaitFor(GameController g, GameState s, float timeout = 10f)
+        static IEnumerator WaitFor(GameController gameController, GameState gameState, float timeout = 10f)
         {
-            float t = 0;
-            while (g.State != s && t < timeout) { t += Time.unscaledDeltaTime; yield return null; }
-            Assert.AreEqual(s, g.State, $"Timed out waiting for {s}");
+            float elapsed = 0;
+            while (gameController.State != gameState && elapsed < timeout)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(gameState, gameController.State, $"Timed out waiting for {gameState}");
         }
 
         [UnityTest]
         public IEnumerator Level1_PlaysToWin_ByTapping()
         {
-            GameController game = null; BoardView board = null;
-            yield return Boot((g, b) => { game = g; board = b; });
+            GameController game = null;
+            BoardView board = null;
+            yield return Boot((gameController, boardView) =>
+            {
+                game = gameController;
+                board = boardView;
+            });
             yield return WaitFor(game, GameState.Playing);
 
             int matches = 0;
             game.PairMatched += _ => matches++;
             int wins = 0, stars = 0;
-            game.LevelWon += (s, _, __) => { wins++; stars = s; };
+            game.LevelWon += (earnedStars, _, __) =>
+            {
+                wins++;
+                stars = earnedStars;
+            };
 
             for (int guard = 0; guard < 100 && game.State != GameState.Won; guard++)
             {
-                if (game.State == GameState.Playing && game.TryFindMove(out Cell a, out Cell b))
+                if (game.State == GameState.Playing && game.TryFindMove(out Cell firstCell, out Cell secondCell))
                 {
-                    board.SimulateTap(a);
-                    board.SimulateTap(b);
+                    board.SimulateTap(firstCell);
+                    board.SimulateTap(secondCell);
                 }
                 yield return null;
-                while (game.State == GameState.Resolving) yield return null;
+                while (game.State == GameState.Resolving)
+                {
+                    yield return null;
+                }
             }
             Assert.AreEqual(GameState.Won, game.State);
             Assert.AreEqual(1, wins);
@@ -63,16 +80,32 @@ namespace Onet.Tests
         [UnityTest]
         public IEnumerator WrongPair_ShakesBothTiles_AndClearsSelection()
         {
-            GameController game = null; BoardView board = null;
-            yield return Boot((g, b) => { game = g; board = b; });
+            GameController game = null;
+            BoardView board = null;
+            yield return Boot((gameController, boardView) =>
+            {
+                game = gameController;
+                board = boardView;
+            });
             yield return WaitFor(game, GameState.Playing);
 
             TileView first = null, second = null;
-            foreach (var t in Object.FindObjectsByType<TileView>(FindObjectsSortMode.None))
+            foreach (var tileView in Object.FindObjectsByType<TileView>(FindObjectsSortMode.None))
             {
-                if (!t.gameObject.activeInHierarchy) continue;
-                if (first == null) first = t;
-                else if (t.TileType != first.TileType) { second = t; break; }
+                if (!tileView.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                if (first == null)
+                {
+                    first = tileView;
+                }
+                else if (tileView.TileType != first.TileType)
+                {
+                    second = tileView;
+                    break;
+                }
             }
             Assert.NotNull(second, "level 1 has more than one tile type");
 
@@ -93,7 +126,7 @@ namespace Onet.Tests
         public IEnumerator Level1_TimeOut_ShowsLose_ThenContinue()
         {
             GameController game = null;
-            yield return Boot((g, b) => game = g);
+            yield return Boot((gameController, boardView) => game = gameController);
             yield return WaitFor(game, GameState.Playing);
             game.Timer.AddTime(-game.Timer.TimeLeft + 0.05f);
             yield return WaitFor(game, GameState.Lost, 5f);
@@ -112,10 +145,13 @@ namespace Onet.Tests
         public IEnumerator EveryBooster_Works_AndShuffleKeepsTileCount()
         {
             GameController game = null;
-            yield return Boot((g, b) => game = g);
+            yield return Boot((gameController, boardView) => game = gameController);
             game.StartLevel(12);
             yield return WaitFor(game, GameState.Playing);
-            foreach (BoosterType t in System.Enum.GetValues(typeof(BoosterType))) game.Save.AddBooster(t, 5);
+            foreach (BoosterType booster in System.Enum.GetValues(typeof(BoosterType)))
+            {
+                game.Save.AddBooster(booster, 5);
+            }
 
             int before = game.PairsLeft;
             Assert.IsTrue(game.UseBooster(BoosterType.Hint));
@@ -132,7 +168,7 @@ namespace Onet.Tests
         public IEnumerator SampledLevels1To60_AllStart()
         {
             GameController game = null;
-            yield return Boot((g, b) => game = g);
+            yield return Boot((gameController, boardView) => game = gameController);
             for (int lv = 1; lv <= 60; lv += 7)
             {
                 game.StartLevel(lv);
@@ -144,20 +180,30 @@ namespace Onet.Tests
         [UnityTest]
         public IEnumerator GravityLevels_PlayCleanly_ForTwentyMatches()
         {
-            GameController game = null; BoardView board = null;
-            yield return Boot((g, b) => { game = g; board = b; });
+            GameController game = null;
+            BoardView board = null;
+            yield return Boot((gameController, boardView) =>
+            {
+                game = gameController;
+                board = boardView;
+            });
             foreach (int lv in new[] { 11, 16, 21, 31, 36, 41, 46 })   // each gravity mode's intro level
             {
                 game.StartLevel(lv);
                 yield return WaitFor(game, GameState.Playing);
-                for (int i = 0; i < 20 && game.State != GameState.Won; i++)
+                for (int index = 0; index < 20 && game.State != GameState.Won; index++)
                 {
                     int before = game.PairsLeft;
-                    Assert.IsTrue(game.TryFindMove(out Cell a, out Cell b), $"level {lv}: no move with {before} pairs");
-                    board.SimulateTap(a); board.SimulateTap(b);
+                    Assert.IsTrue(game.TryFindMove(out Cell firstCell, out Cell secondCell), $"level {lv}: no move with {before} pairs");
+                    board.SimulateTap(firstCell);
+                    board.SimulateTap(secondCell);
                     yield return null;
-                    while (game.State == GameState.Resolving) yield return null;
-                    Assert.AreEqual(before - 1, game.PairsLeft, $"level {lv} match {i}");
+                    while (game.State == GameState.Resolving)
+                    {
+                        yield return null;
+                    }
+
+                    Assert.AreEqual(before - 1, game.PairsLeft, $"level {lv} match {index}");
                 }
             }
         }

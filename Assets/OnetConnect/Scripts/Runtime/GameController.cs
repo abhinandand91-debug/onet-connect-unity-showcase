@@ -75,15 +75,28 @@ namespace Onet.Runtime
         bool _usedContinue;
         int _retryCount;
 
+        //--------- Unity Methods ------
         // ------------------------------------------------------------------ lifecycle
 
         void Awake()
         {
             // Services come from the app context (Boot scene); a directly-played scene gets a scene-scoped fallback.
-            if (!AppServices.Exists) AppServices.CreateFallback(config, database);
+            if (!AppServices.Exists)
+            {
+                AppServices.CreateFallback(config, database);
+            }
+
             var app = AppServices.Instance;
-            if (app.Config != null) config = app.Config;
-            if (app.Database != null) database = app.Database;
+            if (app.Config != null)
+            {
+                config = app.Config;
+            }
+
+            if (app.Database != null)
+            {
+                database = app.Database;
+            }
+
             Save = app.Save;
             Score.BasePairScore = config.basePairScore;
             Score.ComboWindow = config.comboWindow;
@@ -92,8 +105,10 @@ namespace Onet.Runtime
             timer.Expired += OnTimeUp;
         }
 
-        void OnEnable() => Playables.Paused += Pause;
-        void OnDisable() => Playables.Paused -= Pause;
+        void OnEnable()
+        {
+            Playables.Paused += Pause;
+        }
 
         void Start()
         {
@@ -102,12 +117,33 @@ namespace Onet.Runtime
             app.RequestedLevel = 0;
 #if UNITY_EDITOR
             int editorLevel = PlayerPrefs.GetInt(EditorPlayLevelKey, 0);
-            if (editorLevel > 0) { level = editorLevel; PlayerPrefs.DeleteKey(EditorPlayLevelKey); }
+            if (editorLevel > 0)
+            {
+                level = editorLevel;
+                PlayerPrefs.DeleteKey(EditorPlayLevelKey);
+            }
 #endif
-            if (debugLevelOverride > 0) level = debugLevelOverride;
+            if (debugLevelOverride > 0)
+            {
+                level = debugLevelOverride;
+            }
+
             StartLevel(level);
         }
+        void OnDisable()
+        {
+            Playables.Paused -= Pause;
+        }
 
+        void OnApplicationPause(bool paused)
+        {
+            if (paused)
+            {
+                Pause();
+            }
+        }
+
+        //--------- Unity Methods ------
         public void StartLevel(int levelNumber, bool isRetry = false)
         {
             StopAllCoroutines();
@@ -118,7 +154,11 @@ namespace Onet.Runtime
             bool fresh = endless || (isRetry && Level.freshDealOnRetry);
 
             _model = Level.CreateBoard(fresh, out string error);
-            if (_model == null) { Debug.LogError($"Level {levelNumber}: {error}"); return; }
+            if (_model == null)
+            {
+                Debug.LogError($"Level {levelNumber}: {error}");
+                return;
+            }
 
             _moves.MaxTurns = Level.maxTurns;
             _rng = new System.Random(Level.seed ^ (_retryCount * 7919) ^ Environment.TickCount);
@@ -131,7 +171,11 @@ namespace Onet.Runtime
             Score.ThreeStarTimeFraction = Level.threeStarFraction;
 
             var levelTheme = database.ThemeFor(Level);
-            if (levelTheme != null) levelTheme.ApplyForLevel(levelNumber);
+            if (levelTheme != null)
+            {
+                levelTheme.ApplyForLevel(levelNumber);
+            }
+
             boardView.Build(_model, levelTheme);
             pathView.Hide();
             StartCoroutine(IntroThenPlay());
@@ -150,20 +194,32 @@ namespace Onet.Runtime
 
         // ------------------------------------------------------------------ input & rules
 
-        void OnCellClicked(Cell c)
+        void OnCellClicked(Cell cell)
         {
-            if (State != GameState.Playing) return;
+            if (State != GameState.Playing)
+            {
+                return;
+            }
+
             ClearHint();
 
-            if (!_selected.HasValue) { Select(c); return; }
+            if (!_selected.HasValue)
+            {
+                Select(cell);
+                return;
+            }
 
             Cell first = _selected.Value;
-            if (first == c) { Deselect(); return; }
-
-            if (_model.Get(first) == _model.Get(c) && _moves.PathFinder.FindPath(_model, first, c, _pathCells, Level.maxTurns))
+            if (first == cell)
             {
                 Deselect();
-                StartCoroutine(ResolveMatch(first, c, _pathCells.Count - 2));
+                return;
+            }
+
+            if (_model.Get(first) == _model.Get(cell) && _moves.PathFinder.FindPath(_model, first, cell, _pathCells, Level.maxTurns))
+            {
+                Deselect();
+                StartCoroutine(ResolveMatch(first, cell, _pathCells.Count - 2));
                 return;
             }
 
@@ -171,40 +227,64 @@ namespace Onet.Runtime
             // selection clears, so the next tap starts a fresh pair
             Deselect();
             boardView.Nope(first);
-            boardView.Nope(c);
-            TileRejected?.Invoke(c);
+            boardView.Nope(cell);
+            TileRejected?.Invoke(cell);
         }
 
-        void Select(Cell c) { _selected = c; boardView.SetSelected(c, true); TileSelected?.Invoke(c); }
+        void Select(Cell cell)
+        {
+            _selected = cell;
+            boardView.SetSelected(cell, true);
+            TileSelected?.Invoke(cell);
+        }
 
         void Deselect()
         {
-            if (_selected.HasValue) boardView.SetSelected(_selected.Value, false);
+            if (_selected.HasValue)
+            {
+                boardView.SetSelected(_selected.Value, false);
+            }
+
             _selected = null;
         }
 
-        IEnumerator ResolveMatch(Cell a, Cell b, int turns)
+        IEnumerator ResolveMatch(Cell firstCell, Cell secondCell, int turns)
         {
             State = GameState.Resolving;
 
             _pathWorld.Clear();
-            foreach (var pc in _pathCells) _pathWorld.Add(boardView.CellToWorld(pc));
+            foreach (var pc in _pathCells)
+            {
+                _pathWorld.Add(boardView.CellToWorld(pc));
+            }
+
             var theme = database.ThemeFor(Level);
             pathView.Show(_pathWorld, boardView.CellSize, theme != null ? theme.lineColor : Color.yellow,
                           theme != null ? theme.pathStarSprite : null, config.pathDisplayTime);
 
-            _model.RemovePair(a, b);
+            _model.RemovePair(firstCell, secondCell);
             int gained = Score.RegisterMatch(Time.time, turns);
             PairMatched?.Invoke(gained);
-            MatchResolved?.Invoke(boardView.CellToWorld(a), boardView.CellToWorld(b), Score.Combo, turns);
+            MatchResolved?.Invoke(boardView.CellToWorld(firstCell), boardView.CellToWorld(secondCell), Score.Combo, turns);
 
-            yield return boardView.AnimateMatch(a, b, config.matchPopTime);
+            yield return boardView.AnimateMatch(firstCell, secondCell, config.matchPopTime);
 
             Gravity.Apply(_model, Level.gravity, _gravityMoves);
-            if (_gravityMoves.Count > 0) yield return boardView.AnimateGravity(_gravityMoves, config.gravitySlideTime);
+            if (_gravityMoves.Count > 0)
+            {
+                yield return boardView.AnimateGravity(_gravityMoves, config.gravitySlideTime);
+            }
 
-            if (_model.IsCleared) { Win(); yield break; }
-            if (State != GameState.Resolving) yield break; // timed out / paused meanwhile
+            if (_model.IsCleared)
+            {
+                Win();
+                yield break;
+            }
+            if (State != GameState.Resolving)
+            {
+                yield break;
+                // timed out / paused meanwhile
+            }
 
             State = GameState.Playing;
             EnsureMoveAvailable();
@@ -213,8 +293,16 @@ namespace Onet.Runtime
         /// <summary>Deadlock recovery: free automatic shuffle (classic Onet behaviour).</summary>
         void EnsureMoveAvailable()
         {
-            if (_moves.HasAnyMove(_model)) return;
-            if (!config.autoShuffleOnDeadlock) return;
+            if (_moves.HasAnyMove(_model))
+            {
+                return;
+            }
+
+            if (!config.autoShuffleOnDeadlock)
+            {
+                return;
+            }
+
             Toast?.Invoke("No moves left – shuffling!");
             StartCoroutine(DoShuffle());
         }
@@ -226,19 +314,31 @@ namespace Onet.Runtime
             Shuffler.Shuffle(_model, _rng, _moves);
             Shuffled?.Invoke();
             yield return boardView.AnimateShuffle(0.5f);
-            if (State == GameState.Resolving) State = GameState.Playing;
+            if (State == GameState.Resolving)
+            {
+                State = GameState.Playing;
+            }
         }
 
         // ------------------------------------------------------------------ boosters
 
         /// <summary>Any currently legal pair (tutorial pointer, automated play-throughs). Does not consume a hint.</summary>
-        public bool TryFindMove(out Cell a, out Cell b)
+        public bool TryFindMove(out Cell firstCell, out Cell secondCell)
         {
-            a = b = default;
-            if (_model == null) return false;
-            var m = _moves.FindAny(_model);
-            if (!m.HasValue) return false;
-            a = m.Value.A; b = m.Value.B;
+            firstCell = secondCell = default;
+            if (_model == null)
+            {
+                return false;
+            }
+
+            var move = _moves.FindAny(_model);
+            if (!move.HasValue)
+            {
+                return false;
+            }
+
+            firstCell = move.Value.First;
+            secondCell = move.Value.Second;
             return true;
         }
 
@@ -254,42 +354,68 @@ namespace Onet.Runtime
         public bool TryGetGuidance(MoveStyle style, out Cell target)
         {
             target = default;
-            if (_model == null) return false;
+            if (_model == null)
+            {
+                return false;
+            }
+
             _moves.FindAll(_model, _guideMoves);
             if (_selected.HasValue)
             {
-                foreach (var m in _guideMoves)
+                foreach (var guideMove in _guideMoves)
                 {
-                    if (m.A == _selected.Value) { target = m.B; return true; }
-                    if (m.B == _selected.Value) { target = m.A; return true; }
+                    if (guideMove.First == _selected.Value)
+                    {
+                        target = guideMove.Second;
+                        return true;
+                    }
+                    if (guideMove.Second == _selected.Value)
+                    {
+                        target = guideMove.First;
+                        return true;
+                    }
                 }
                 return false;
             }
             int best = -1;
-            foreach (var m in _guideMoves)
+            foreach (var guideMove in _guideMoves)
             {
-                _moves.PathFinder.FindPath(_model, m.A, m.B, _guidePath, Level.maxTurns);
+                _moves.PathFinder.FindPath(_model, guideMove.First, guideMove.Second, _guidePath, Level.maxTurns);
                 int turns = Mathf.Max(0, _guidePath.Count - 2);
                 int score = style == MoveStyle.Straight ? (turns == 0 ? 2 : 1)
                           : style == MoveStyle.Turning ? (turns >= 1 ? 1 + turns : 0) : 1;
-                if (score > best) { best = score; target = m.A; }
+                if (score > best)
+                {
+                    best = score;
+                    target = guideMove.First;
+                }
             }
             return best >= 0;
         }
 
-        public bool CanUseBooster(BoosterType t) =>
-            State == GameState.Playing && LevelNumber >= config.Get(t).unlockLevel && Save.GetBooster(t) > 0;
+        public bool CanUseBooster(BoosterType boosterType) =>
+            State == GameState.Playing && LevelNumber >= config.Get(boosterType).unlockLevel && Save.GetBooster(boosterType) > 0;
 
-        public bool UseBooster(BoosterType t)
+        public bool UseBooster(BoosterType boosterType)
         {
-            if (!CanUseBooster(t)) return false;
+            if (!CanUseBooster(boosterType))
+            {
+                return false;
+            }
+
             bool used = false;
-            switch (t)
+            switch (boosterType)
             {
                 case BoosterType.Hint:
                     ClearHint();
                     _activeHint = _moves.FindAny(_model);
-                    if (_activeHint.HasValue) { boardView.SetHint(_activeHint, true); HintShown?.Invoke(_activeHint.Value.A, _activeHint.Value.B); used = true; StartCoroutine(HintTimeout()); }
+                    if (_activeHint.HasValue)
+                    {
+                        boardView.SetHint(_activeHint, true);
+                        HintShown?.Invoke(_activeHint.Value.First, _activeHint.Value.Second);
+                        used = true;
+                        StartCoroutine(HintTimeout());
+                    }
                     break;
                 case BoosterType.Shuffle:
                     ClearHint();
@@ -297,12 +423,13 @@ namespace Onet.Runtime
                     used = true;
                     break;
                 case BoosterType.AutoMatch:
-                    var m = _moves.FindAny(_model);
-                    if (m.HasValue)
+                    var move = _moves.FindAny(_model);
+                    if (move.HasValue)
                     {
-                        ClearHint(); Deselect();
-                        _moves.PathFinder.FindPath(_model, m.Value.A, m.Value.B, _pathCells, Level.maxTurns);
-                        StartCoroutine(ResolveMatch(m.Value.A, m.Value.B, _pathCells.Count - 2));
+                        ClearHint();
+                        Deselect();
+                        _moves.PathFinder.FindPath(_model, move.Value.First, move.Value.Second, _pathCells, Level.maxTurns);
+                        StartCoroutine(ResolveMatch(move.Value.First, move.Value.Second, _pathCells.Count - 2));
                         used = true;
                     }
                     break;
@@ -311,14 +438,23 @@ namespace Onet.Runtime
                     used = true;
                     break;
             }
-            if (used) { Save.TryConsumeBooster(t); BoostersChanged?.Invoke(); BoosterUsed?.Invoke(t); }
+            if (used)
+            {
+                Save.TryConsumeBooster(boosterType);
+                BoostersChanged?.Invoke();
+                BoosterUsed?.Invoke(boosterType);
+            }
             return used;
         }
 
-        public bool BuyBooster(BoosterType t)
+        public bool BuyBooster(BoosterType boosterType)
         {
-            if (!Save.TrySpendCoins(config.Get(t).coinPrice)) return false;
-            Save.AddBooster(t, 1);
+            if (!Save.TrySpendCoins(config.Get(boosterType).coinPrice))
+            {
+                return false;
+            }
+
+            Save.AddBooster(boosterType, 1);
             BoostersChanged?.Invoke();
             return true;
         }
@@ -327,12 +463,19 @@ namespace Onet.Runtime
         {
             var hint = _activeHint;
             yield return new WaitForSeconds(config.hintHighlightTime);
-            if (_activeHint.Equals(hint)) ClearHint();
+            if (_activeHint.Equals(hint))
+            {
+                ClearHint();
+            }
         }
 
         void ClearHint()
         {
-            if (_activeHint.HasValue) boardView.SetHint(_activeHint, false);
+            if (_activeHint.HasValue)
+            {
+                boardView.SetHint(_activeHint, false);
+            }
+
             _activeHint = null;
         }
 
@@ -351,7 +494,11 @@ namespace Onet.Runtime
 
         void OnTimeUp()
         {
-            if (State != GameState.Playing && State != GameState.Resolving) return;
+            if (State != GameState.Playing && State != GameState.Resolving)
+            {
+                return;
+            }
+
             State = GameState.Lost;
             Deselect();
             ClearHint();
@@ -364,8 +511,16 @@ namespace Onet.Runtime
         /// <summary>Continue after time-out (paid with coins or a rewarded ad). Once per attempt.</summary>
         public bool TryContinue(bool paidWithAd)
         {
-            if (State != GameState.Lost || _usedContinue) return false;
-            if (!paidWithAd && !Save.TrySpendCoins(config.continueCoinPrice)) return false;
+            if (State != GameState.Lost || _usedContinue)
+            {
+                return false;
+            }
+
+            if (!paidWithAd && !Save.TrySpendCoins(config.continueCoinPrice))
+            {
+                return false;
+            }
+
             _usedContinue = true;
             timer.Begin(config.continueSeconds);
             State = GameState.Playing;
@@ -374,7 +529,11 @@ namespace Onet.Runtime
 
         public void Pause()
         {
-            if (State != GameState.Playing && State != GameState.Resolving) return;
+            if (State != GameState.Playing && State != GameState.Resolving)
+            {
+                return;
+            }
+
             State = GameState.Paused;
             timer.Pause();
             boardView.InputEnabled = false;
@@ -382,7 +541,11 @@ namespace Onet.Runtime
 
         public void Resume()
         {
-            if (State != GameState.Paused) return;
+            if (State != GameState.Paused)
+            {
+                return;
+            }
+
             State = GameState.Playing;
             timer.Resume();
             boardView.InputEnabled = true;
@@ -393,7 +556,5 @@ namespace Onet.Runtime
 
         public void Retry() => StartLevel(LevelNumber, isRetry: true);
         public void NextLevel() => StartLevel(LevelNumber + 1);
-
-        void OnApplicationPause(bool paused) { if (paused) Pause(); }
     }
 }

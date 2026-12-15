@@ -21,11 +21,22 @@ namespace Onet.Runtime.Boot
 
         public bool IsBusy => _busy;
 
-        void Awake() => BuildOverlay();
+        //--------- Unity Methods ------
+        void Awake()
+        {
+            BuildOverlay();
+        }
 
         // A load held back with allowSceneActivation=false blocks every later scene load in Unity, so never leave one dangling.
-        void OnDestroy() { if (_pending != null) _pending.allowSceneActivation = true; }
+        void OnDestroy()
+        {
+            if (_pending != null)
+            {
+                _pending.allowSceneActivation = true;
+            }
+        }
 
+        //--------- Unity Methods ------
         void BuildOverlay()
         {
             var go = new GameObject("SceneFade", typeof(Canvas), typeof(CanvasGroup), typeof(Image));
@@ -45,7 +56,11 @@ namespace Onet.Runtime.Boot
         /// </summary>
         public bool Load(string scene, float minSeconds = 0f, Action<float> progress = null, Action loaded = null, Func<bool> holdUntil = null)
         {
-            if (_busy) return false;
+            if (_busy)
+            {
+                return false;
+            }
+
             StartCoroutine(Routine(scene, minSeconds, progress, loaded, holdUntil));
             return true;
         }
@@ -58,12 +73,12 @@ namespace Onet.Runtime.Boot
             op.allowSceneActivation = false;
             _pending = op;
 
-            float t = 0f;
-            while (op.progress < 0.9f || t < minSeconds || (holdUntil != null && !holdUntil()))
+            float elapsed = 0f;
+            while (op.progress < 0.9f || elapsed < minSeconds || (holdUntil != null && !holdUntil()))
             {
-                t += Time.unscaledDeltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 float real = Mathf.Clamp01(op.progress / 0.9f);
-                float timed = minSeconds > 0f ? Mathf.Clamp01(t / minSeconds) : 1f;
+                float timed = minSeconds > 0f ? Mathf.Clamp01(elapsed / minSeconds) : 1f;
                 progress?.Invoke(Mathf.Min(real, timed));
                 yield return null;
             }
@@ -82,9 +97,9 @@ namespace Onet.Runtime.Boot
 
         IEnumerator Fade(float from, float to)
         {
-            for (float t = 0; t < fadeSeconds; t += Time.unscaledDeltaTime)
+            for (float elapsed = 0; elapsed < fadeSeconds; elapsed += Time.unscaledDeltaTime)
             {
-                _group.alpha = Mathf.Lerp(from, to, t / fadeSeconds);
+                _group.alpha = Mathf.Lerp(from, to, elapsed / fadeSeconds);
                 yield return null;
             }
             _group.alpha = to;
